@@ -15,7 +15,7 @@ catalogue files **before** any application (such as Star Map) consumes them.
 |---|---|---|
 | 01 | Catalogue Acquisition Manager | partial (local-file manifest + SHA-256) |
 | 02 | Star Catalogue Validator | available (BSC TSV) |
-| 03 | Astronomical Cross-Matching Workbench | partial, **UNVERIFIED** (synthetic-tested only) |
+| 03 | Astronomical Cross-Matching Workbench | partial: positional + exact identifier paths, **UNVERIFIED** |
 | 04 | Coordinate Accuracy Laboratory | partial (reference suites + CLI) |
 | 05 | Star Identity Explorer | partial (local HTML + synthetic fixture) |
 
@@ -93,7 +93,7 @@ run through this command.
 - arcsec/yr and arcsec become mas/yr and mas by an explicit ×1000 only.
 - Missing or malformed values are flagged, never silently turned into defaults.
 
-See `docs/` for the full policy.
+See `docs/` for the full policy. The exact identifier matcher (HIP/HD/HR/Gaia DR3) is documented in `docs/identifier-matching.md`; it is currently a library API, not a CLI workflow.
 
 ## Single-file tool builds
 
