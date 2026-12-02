@@ -15,7 +15,13 @@ from astronomy_data_workbench.errors import SchemaError
 from astronomy_data_workbench.sources.bsc.tsv import RawTable
 from astronomy_data_workbench.sources.hipparcos import hip2 as schema
 from astronomy_data_workbench.validation.issues import (
-    ACCEPTED, ERROR, INFO, REJECTED, REVIEW, WARNING, Issue,
+    ACCEPTED,
+    ERROR,
+    INFO,
+    REJECTED,
+    REVIEW,
+    WARNING,
+    Issue,
 )
 
 _INT = re.compile(r"^[0-9]+$")

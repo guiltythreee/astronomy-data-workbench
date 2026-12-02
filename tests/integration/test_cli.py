@@ -89,7 +89,7 @@ def test_bad_input_gives_clean_error(tmp_path, capsys):
 
 
 def test_hip2_validator_cli_writes_jsonl(tmp_path, capsys):
-    from tests.unit.test_hip2_validation import HEADER, valid_row, make_file
+    from tests.unit.test_hip2_validation import make_file, valid_row
 
     source = make_file(tmp_path, [valid_row()])
     output = tmp_path / "hip2.jsonl"

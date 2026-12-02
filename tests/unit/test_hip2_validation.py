@@ -5,7 +5,7 @@ import pytest
 from astronomy_data_workbench.errors import SchemaError
 from astronomy_data_workbench.sources.bsc.tsv import read_raw_table
 from astronomy_data_workbench.validation.hip2 import validate_hip2_table
-from astronomy_data_workbench.validation.issues import ACCEPTED, REJECTED, REVIEW, INFO
+from astronomy_data_workbench.validation.issues import ACCEPTED, INFO, REJECTED
 
 HEADER = ["HIP", "RArad", "e_RArad", "DErad", "e_DErad", "Plx", "e_Plx", "pmRA",
           "e_pmRA", "pmDE", "e_pmDE", "Hpmag", "e_Hpmag", "B-V", "e_B-V", "HIP1"]

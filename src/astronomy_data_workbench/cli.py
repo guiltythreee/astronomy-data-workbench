@@ -15,13 +15,13 @@ from astronomy_data_workbench.modules import MODULES
 from astronomy_data_workbench.provenance import build_manifest, sha256_file
 from astronomy_data_workbench.schemas import bsc as schema
 from astronomy_data_workbench.sources.bsc import read_raw_table
-from astronomy_data_workbench.validation.hip2 import validate_hip2_table
 from astronomy_data_workbench.validation import (
     ACCEPTED,
     ValidationConfig,
     ValidationResult,
     validate_table,
 )
+from astronomy_data_workbench.validation.hip2 import validate_hip2_table
 
 
 def _config(args: argparse.Namespace) -> ValidationConfig:
