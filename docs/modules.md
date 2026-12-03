@@ -5,7 +5,7 @@ ADW is one workbench made of five named modules (run `adw modules` to list them)
 | # | Module | Priority | Status | Package |
 |---|---|---|---|---|
 | 01 | Catalogue Acquisition Manager | 1 | partial | `provenance/` |
-| 02 | Star Catalogue Validator | 1 | available for BSC; Hipparcos-2 validator implemented, real-data run pending | `sources/bsc`, `sources/hipparcos`, `schemas`, `inspection`, `validation`, `export` |
+| 02 | Star Catalogue Validator | 1 | available for BSC; Hipparcos-2 validator run on the real I/311/hip2 export (see `docs/real-data-validation.md`) | `sources/bsc`, `sources/hipparcos`, `schemas`, `inspection`, `validation`, `export` |
 | 03 | Astronomical Cross-Matching Workbench | 2 | partial, **UNVERIFIED** (synthetic-tested only) | `matching/` |
 | 04 | Coordinate Accuracy Laboratory | 2 | partial | `coordinates/` |
 | 05 | Star Identity Explorer | 3 | partial | `identity/` |

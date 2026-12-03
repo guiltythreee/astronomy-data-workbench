@@ -83,8 +83,8 @@ The Hipparcos-2 validator requires `HIP`, `RArad`, and `DErad`; it recognizes th
 export profile documented in `docs/validation-policy.md`. Positions are ICRS at epoch J1991.25;
 `RArad` and `DErad` are degrees despite the `RArad` field name. Parallax is signed and negative
 measurements are informational, not failures. Large proper motions are retained without an
-arbitrary upper limit. Real-data validation remains pending until the supplied I/311/hip2 TSV is
-run through this command.
+arbitrary upper limit. Real-data validation of the I/311/hip2 export (117,955 rows, all accepted) is recorded in
+`docs/real-data-validation.md`.
 
 ## Key conventions (BSC)
 

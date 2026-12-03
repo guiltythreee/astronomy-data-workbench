@@ -4,7 +4,7 @@
 |---|---|---|
 | 0 | repository foundation, CI, docs, synthetic fixture | done |
 | 1 | BSC TSV inspection, validation, manifest, audit bundle | done; real BSC export validated |
-| 1b | Hipparcos-2 TSV schema and validator | implemented; real export validation pending |
+| 1b | Hipparcos-2 TSV schema and validator | implemented; real I/311/hip2 export validated (117,955 accepted), see `docs/real-data-validation.md` |
 | 2 | BSC-Hipparcos-Gaia cross-matching | partial, UNVERIFIED (synthetic only) |
 | 3 | Coordinate Accuracy Lab | partial (reference suites exist; real-data validation pending) |
 | 4 | Identity Explorer (local web UI) | partial (synthetic records only) |
