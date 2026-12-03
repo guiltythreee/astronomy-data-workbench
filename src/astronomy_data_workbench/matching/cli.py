@@ -85,6 +85,31 @@ def cmd_run(args: argparse.Namespace) -> int:
     return 0
 
 
+def _parse_links(specs: list[str]) -> list[Any]:
+    from astronomy_data_workbench.matching.identifiers import IdentifierLink
+
+    links = []
+    for spec in specs:
+        primary_key, sep, reference_key = spec.partition(":")
+        if not primary_key.strip() or (sep and not reference_key.strip()):
+            raise SchemaError(f"invalid --link {spec!r}: use KEY or PRIMARY_KEY:REFERENCE_KEY")
+        links.append(IdentifierLink(primary_key.strip(), (reference_key or primary_key).strip()))
+    return links
+
+
+def cmd_run_ids(args: argparse.Namespace) -> int:
+    from astronomy_data_workbench.matching.identifiers import match_by_identifier
+    from astronomy_data_workbench.matching.io import write_bundle
+
+    _banner()
+    primary = _load(args.primary, args)
+    reference = _load(args.reference, args)
+    run = match_by_identifier(primary, reference, _parse_links(args.link), _config(args))
+    write_bundle(args.out, run, force=args.force)
+    _summary(run, args.out)
+    return 0
+
+
 def cmd_demo(args: argparse.Namespace) -> int:
     from astronomy_data_workbench.matching.engine import match_catalogues
     from astronomy_data_workbench.matching.io import catalogue_to_dict, write_bundle
@@ -157,6 +182,12 @@ def register(sub: Any) -> None:
     pr = csub.add_parser("run", help="match a primary catalogue against a reference",
                          description=UNVERIFIED_BANNER)  # fmt: skip
     _add_run_options(pr)
+    pi = csub.add_parser("run-ids", help="match by shared identifiers, checked against positions",
+                         description=UNVERIFIED_BANNER)  # fmt: skip
+    _add_run_options(pi)
+    pi.add_argument("--link", action="append", required=True, metavar="KEY[:REFKEY]",
+                    help="identifier to compare, e.g. HD or HR:BSC (repeatable)")  # fmt: skip
+    pi.set_defaults(func=cmd_run_ids)
     pd = csub.add_parser("demo", help="run the built-in SYNTHETIC scenarios",
                          description=UNVERIFIED_BANNER)  # fmt: skip
     pd.add_argument("--out", type=Path, required=True)
