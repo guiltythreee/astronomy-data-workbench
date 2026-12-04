@@ -25,3 +25,46 @@ separate open question.
 - Hipparcos-2 has no `adw export` audit bundle; only the `--jsonl` row results exist.
 - `adw inspect` reports `probable_schema: unknown` for a Hipparcos-2 file because it only knows BSC.
 - No Gaia data has been validated. Cross-matching on real data has not been run.
+
+## BSC -> Hipparcos-2 cross-match on real data (2026-12-03)
+
+Inputs: the BSC and Hipparcos-2 files above, plus `hip_main_hd.tsv` (HIP-HD table, I/239). Matching
+used `adw` code at this commit via `match_by_identifier` (HD link) and `match_catalogues`
+(positional), both with default `MatchConfig`. Assumptions (BSC publishes no errors):
+BSC position error 1000 mas per axis, BSC proper-motion error 5 mas/yr. Hipparcos-2 `pmRA` is read
+as mu_alpha* (see `matching/hipparcos.py`). Status of the outcome: **checked against an independent
+method only, not against Gaia and not against an external truth set.**
+
+| | Identifier (HD) | Positional |
+|---|---|---|
+| Accepted | 7,160 | 7,069 |
+| Review | 1,835 | 1,953 |
+| Unmatched | 101 | 74 |
+| Rejected | 0 | 0 |
+
+Agreement of the two independent methods over 9,096 BSC stars:
+
+- 8,963 pick the same Hipparcos star; 3 pick different stars (HR 6952/6953 and HR 8603, close
+  doubles, all routed to review); 56 only positional has a match, 29 only the identifier has,
+  45 neither.
+- **7,040 stars are accepted by both with the same star, and no star is accepted by both with
+  different stars.**
+- The one-sided cases are mostly multiple systems (e.g. HR 230 and HR 231 both lie on HIP 3885):
+  BSC lists components separately where Hipparcos has one entry. These need manual review.
+
+Findings about the assumptions:
+
+- Proper-motion differences (Hipparcos-2 minus BSC) show no trend with declination (median about
+  0 in every 30-degree band), which supports reading Hipparcos-2 `pmRA` as mu_alpha*.
+- Position separations: median 622 mas, 90th percentile 1,670 mas, 99th 3,391 mas. 1000 mas per
+  axis is conservative for the BSC.
+- Review counts depend strongly on the **assumed** BSC proper-motion error: `PM_INCONSISTENT` is
+  1,336 at 5 mas/yr, 205 at 10 and 40 at 15 (identifier method). The typical BSC-Hipparcos
+  proper-motion difference is 3-13 mas/yr (50th-90th percentile), so 5 mas/yr is too small. The
+  default has NOT been changed: choosing it is a calibration decision to make deliberately.
+- `PARALLAX_INCONSISTENT` (489) is unaffected: 3,289 BSC stars carry a parallax with no stated
+  error, so the 5 mas fallback applies (marked as an assumption in each result).
+- 101 BSC stars have an HD number that is absent from Hipparcos-2 (`ID_NOT_FOUND`).
+
+Calibration thresholds, colour comparison, Gaia validation and a manual-review workflow are still
+open (see `docs/roadmap.md`).
