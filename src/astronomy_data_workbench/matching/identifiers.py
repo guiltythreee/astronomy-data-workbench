@@ -137,7 +137,7 @@ def match_by_identifier(
         _decide(q_entry, found[i], unresolved[i], link_list, ref_pos, claims, epoch, cfg)
         for i, q_entry in enumerate(primary.entries)
     ]
-    return CrossMatchRun(primary, reference, cfg, epoch, results)
+    return CrossMatchRun(primary, reference, cfg, epoch, results, IDENTIFIER_ALGORITHM)
 
 
 def _decide(

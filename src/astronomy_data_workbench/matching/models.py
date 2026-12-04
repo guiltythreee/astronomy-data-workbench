@@ -277,6 +277,7 @@ class CrossMatchRun:
     config: MatchConfig
     resolved_reference_epoch: float
     results: list[MatchResult]
+    algorithm: str = ALGORITHM
 
     def by_decision(self, decision: str) -> list[MatchResult]:
         return [r for r in self.results if r.decision == decision]

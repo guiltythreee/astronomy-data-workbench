@@ -24,7 +24,6 @@ from astronomy_data_workbench import __version__
 from astronomy_data_workbench.errors import SchemaError, SourceError
 from astronomy_data_workbench.matching.models import (
     ACCEPTED,
-    ALGORITHM,
     REJECTED,
     REVIEW,
     UNMATCHED,
@@ -262,7 +261,7 @@ def render_report(run: CrossMatchRun, limit: int = 100) -> str:
         f"- Primary: {run.primary.name} ({len(run.primary.entries)} objects)",
         f"- Reference: {run.reference.name} ({len(run.reference.entries)} objects)",
         f"- Common epoch: {run.resolved_reference_epoch:g}",
-        f"- Algorithm: {ALGORITHM}; ADW {__version__}",
+        f"- Algorithm: {run.algorithm}; ADW {__version__}",
         f"- Synthetic inputs: primary {run.primary.synthetic}, reference {run.reference.synthetic}",
         "", "## Outcomes", "", "| Decision | Objects |", "|---|---|",
         f"| Accepted | {counts[ACCEPTED]} |", f"| Review (manual) | {counts[REVIEW]} |",
@@ -322,7 +321,7 @@ def write_bundle(out_dir: Path, run: CrossMatchRun, *, force: bool = False) -> d
         "validation_banner": UNVERIFIED_BANNER,
         "validation_gate": VALIDATION_GATE,
         "adw_version": __version__,
-        "algorithm": ALGORITHM,
+        "algorithm": run.algorithm,
         "run_timestamp": datetime.now(UTC).isoformat(timespec="seconds"),
         "resolved_reference_epoch": run.resolved_reference_epoch,
         "config": run.config.to_dict(),

@@ -36,3 +36,14 @@ def test_run_ids_rejects_bad_link(tmp_path, capsys):
                  "--out", str(tmp_path / "o"), "--link", "HD:"])
     assert code == 2
     assert "invalid --link" in capsys.readouterr().err
+
+
+def test_bundle_audit_names_the_identifier_algorithm(tmp_path):
+    write_catalogue(tmp_path / "p.json", "P", [entry("P", "q1", HD="5")])
+    write_catalogue(tmp_path / "r.json", "R", [entry("R", "r1", HD="5")])
+    out = tmp_path / "out"
+    main(["crossmatch", "run-ids", str(tmp_path / "p.json"), str(tmp_path / "r.json"),
+          "--out", str(out), "--link", "HD"])  # fmt: skip
+    audit = json.loads((out / "crossmatch-audit.json").read_text(encoding="utf-8"))
+    assert audit["algorithm"] == "identifier/1"
+    assert "identifier/1" in (out / "report.md").read_text(encoding="utf-8")
