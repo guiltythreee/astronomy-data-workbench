@@ -110,6 +110,28 @@ def cmd_run_ids(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_review_template(args: argparse.Namespace) -> int:
+    from astronomy_data_workbench.matching.review import build_review_template
+
+    items = build_review_template(args.bundle)
+    if args.out.exists() and not args.force:
+        raise SourceError(f"{args.out} exists (use --force to overwrite)")
+    args.out.write_text("".join(json.dumps(i, sort_keys=True) + "\n" for i in items), "utf-8")
+    print(f"wrote {len(items)} review item(s) to {args.out}; fill action/entry_id/reviewer/note")
+    return 0
+
+
+def cmd_review_apply(args: argparse.Namespace) -> int:
+    from astronomy_data_workbench.matching.review import apply_decisions
+
+    audit = apply_decisions(args.bundle, args.decisions, args.out)
+    print("manual review applied (UNVERIFIED):")
+    for status, count in sorted(audit["counts"].items()):
+        print(f"  {status}: {count}")
+    print(f"  shared reference warnings: {len(audit['shared_reference_warnings'])}")
+    return 0
+
+
 def cmd_demo(args: argparse.Namespace) -> int:
     from astronomy_data_workbench.matching.engine import match_catalogues
     from astronomy_data_workbench.matching.io import catalogue_to_dict, write_bundle
@@ -188,6 +210,16 @@ def register(sub: Any) -> None:
     pi.add_argument("--link", action="append", required=True, metavar="KEY[:REFKEY]",
                     help="identifier to compare, e.g. HD or HR:BSC (repeatable)")  # fmt: skip
     pi.set_defaults(func=cmd_run_ids)
+    pt = csub.add_parser("review-template", help="list review items from a bundle to fill in")
+    pt.add_argument("bundle", type=Path)
+    pt.add_argument("--out", type=Path, required=True)
+    pt.add_argument("--force", action="store_true")
+    pt.set_defaults(func=cmd_review_template)
+    pa = csub.add_parser("review-apply", help="apply a filled-in review file to a bundle")
+    pa.add_argument("bundle", type=Path)
+    pa.add_argument("decisions", type=Path)
+    pa.add_argument("--out", type=Path, required=True)
+    pa.set_defaults(func=cmd_review_apply)
     pd = csub.add_parser("demo", help="run the built-in SYNTHETIC scenarios",
                          description=UNVERIFIED_BANNER)  # fmt: skip
     pd.add_argument("--out", type=Path, required=True)
