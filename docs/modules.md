@@ -49,8 +49,9 @@ nearest angular distance.
 - Never silently accepts an uncertain pair.
 
 **Status:** partial and **UNVERIFIED**. Epoch-corrected positional matching, preserved candidates,
-manual-review routing and evidence records are built and tested on synthetic data only. Real-catalogue
-validation is a separate gate. See `docs/crossmatching.md`. Command: `adw crossmatch`.
+manual-review routing, evidence records, and an exact HIP/HD/HR/Gaia identifier-matching library
+path are built and tested on synthetic data only. Real-catalogue validation is a separate gate.
+See `docs/crossmatching.md` and `docs/identifier-matching.md`. Command: `adw crossmatch` (positional path).
 
 ## 04 · Coordinate Accuracy Laboratory
 
