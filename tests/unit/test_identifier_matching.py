@@ -6,10 +6,12 @@ from astronomy_data_workbench.errors import SchemaError
 from astronomy_data_workbench.matching.identifiers import (
     ID_AMBIGUOUS_REFERENCE,
     ID_CONFLICT,
+    ID_CONTRADICTORY,
     ID_DUPLICATE_PRIMARY,
     ID_MISSING,
     ID_NOT_FOUND,
     IdentifierLink,
+    canonical_namespace,
     match_by_identifier,
     normalise_identifier,
 )
@@ -126,3 +128,50 @@ def test_results_work_with_the_existing_report_writer():
     run = match_by_identifier(p, r, HD)
     assert "UNVERIFIED" in render_report(run)
     assert run.results[0].to_dict()["decision"] == ACCEPTED
+
+
+def test_namespace_aliases_are_merged_but_unknown_keys_stay_distinct():
+    for alias in ("Gaia", "gaia dr3", "GAIA_DR3", "source_id", " Gaia_Source_ID "):
+        assert canonical_namespace(alias) == "GAIA_DR3"
+    assert canonical_namespace("BSC") == "BSC" and canonical_namespace("hd") == "HD"
+
+
+def test_prefixes_are_stripped_only_inside_their_own_namespace():
+    assert normalise_identifier("HD 00123", "HD") == "123"
+    assert normalise_identifier("HIP-45", "HIP") == "45"
+    assert normalise_identifier("Gaia DR3 4295806720", "GAIA_DR3") == "4295806720"
+    assert normalise_identifier("HD 123", "HIP") == "HD 123"  # not this namespace's prefix
+    assert normalise_identifier("HD 123") == "HD 123"  # no namespace given
+
+
+def test_gaia_id_spellings_match_across_catalogues_with_large_integers():
+    big = "4295806720000000001"
+    p, r = cats(
+        [entry("P", "q1", source_id=big)], [entry("R", "r1", **{"Gaia DR3": f"Gaia DR3 {big}"})]
+    )
+    result = match_by_identifier(p, r, [IdentifierLink("Gaia", "gaia_dr3")]).results[0]
+    assert result.decision == ACCEPTED and result.candidates[0].entry.entry_id == "r1"
+
+
+def test_prefixed_and_unprefixed_hd_numbers_agree():
+    p, r = cats([entry("P", "q1", HD="HD 00123")], [entry("R", "r1", hd="123")])
+    assert match_by_identifier(p, r, HD).results[0].decision == ACCEPTED
+
+
+def test_query_with_contradictory_values_in_one_namespace_goes_to_review():
+    p, r = cats([entry("P", "q1", HD="1", hd="2")], [entry("R", "r1", HD="1")])
+    result = match_by_identifier(p, r, HD).results[0]
+    assert result.decision == REVIEW and ID_CONTRADICTORY in result.reasons
+
+
+def test_reference_with_contradictory_values_is_still_found_but_reviewed():
+    p, r = cats([entry("P", "q1", HD="1")], [entry("R", "r1", HD="1", hd="2")])
+    result = match_by_identifier(p, r, HD).results[0]
+    assert result.decision == REVIEW and ID_CONTRADICTORY in result.reasons
+    assert result.candidates[0].entry.entry_id == "r1"
+
+
+def test_contradictory_query_with_no_reference_hit_is_unmatched_and_says_so():
+    p, r = cats([entry("P", "q1", HD="8", hd="9")], [entry("R", "r1", HD="1")])
+    result = match_by_identifier(p, r, HD).results[0]
+    assert result.decision == UNMATCHED and ID_CONTRADICTORY in result.reasons
