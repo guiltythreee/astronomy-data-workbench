@@ -10,8 +10,11 @@ Epoch-corrected positional matching that keeps every plausible candidate, routes
 ambiguous to manual review, never silently accepts a low-confidence pair, and records the evidence,
 uncertainty and provenance behind each decision.
 
-Not built yet: identifier-based matching, colour comparison, a manual-review resolution workflow,
-Hipparcos/Gaia converters, and use of a candidate's proper motion to correct a query that has none.
+Also built: identifier-based matching with a positional check (`docs/identifier-matching.md`), a
+Hipparcos-2 loader (`matching/hipparcos.py`) and a manual-review resolution workflow.
+
+Not built yet: colour comparison, a Gaia converter, threshold calibration on real data, and use of a
+candidate's proper motion to correct a query that has none.
 
 ## Commands
 
@@ -19,6 +22,9 @@ Hipparcos/Gaia converters, and use of a candidate's proper motion to correct a q
 adw crossmatch demo   --out demo-out                      # built-in SYNTHETIC scenarios
 adw crossmatch run    PRIMARY REFERENCE --out out         # your catalogues
 adw crossmatch verify out                                 # re-hash the bundle
+adw crossmatch run-ids PRIMARY REFERENCE --out out --link HD   # exact identifiers + position check
+adw crossmatch review-template out --out review.jsonl     # list items a person must resolve
+adw crossmatch review-apply out review.jsonl --out resolved   # apply the filled-in decisions
 ```
 
 Inputs are `adw-catalogue/1` JSON (see `demo-out/inputs/`) or the `accepted.jsonl` that

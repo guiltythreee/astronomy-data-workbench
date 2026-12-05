@@ -49,9 +49,12 @@ nearest angular distance.
 - Never silently accepts an uncertain pair.
 
 **Status:** partial and **UNVERIFIED**. Epoch-corrected positional matching, preserved candidates,
-manual-review routing, evidence records, and an exact HIP/HD/HR/Gaia identifier-matching library
-path are built and tested on synthetic data only. Real-catalogue validation is a separate gate.
-See `docs/crossmatching.md` and `docs/identifier-matching.md`. Command: `adw crossmatch` (positional path).
+manual-review routing and resolution, evidence records and a positionally checked identifier path
+are built. BSC to Hipparcos-2 has been run on real exports and the two methods agree on 98.5% of
+stars (`docs/real-data-validation.md`), but nothing is validated against Gaia or an external truth
+set, and thresholds are uncalibrated. See `docs/crossmatching.md` and
+`docs/identifier-matching.md`. Commands: `adw crossmatch run`, `run-ids`, `review-template`,
+`review-apply`.
 
 ## 04 · Coordinate Accuracy Laboratory
 

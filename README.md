@@ -93,7 +93,7 @@ arbitrary upper limit. Real-data validation of the I/311/hip2 export (117,955 ro
 - arcsec/yr and arcsec become mas/yr and mas by an explicit ×1000 only.
 - Missing or malformed values are flagged, never silently turned into defaults.
 
-See `docs/` for the full policy. The exact identifier matcher (HIP/HD/HR/Gaia DR3) is documented in `docs/identifier-matching.md`; it is currently a library API, not a CLI workflow.
+See `docs/` for the full policy. The identifier matcher (HIP/HD/HR/Gaia DR3, with a positional check) is documented in `docs/identifier-matching.md` and runs as `adw crossmatch run-ids`.
 
 ## Single-file tool builds
 
