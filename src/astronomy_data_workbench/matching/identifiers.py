@@ -12,6 +12,7 @@ types, so reports and bundles work unchanged. Status: UNVERIFIED. Synthetic data
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 from astronomy_data_workbench.errors import SchemaError
@@ -41,6 +42,26 @@ ID_CONFLICT = "ID_CONFLICT"  # different identifier schemes point at different r
 ID_DUPLICATE_PRIMARY = "ID_DUPLICATE_PRIMARY"  # several query records claim one reference record
 ID_NOT_FOUND = "ID_NOT_FOUND"  # query has identifiers, the reference lacks all of them
 ID_MISSING = "ID_MISSING"  # query has none of the linked identifiers
+ID_CONTRADICTORY = "ID_CONTRADICTORY"  # one record gives two different values in one namespace
+
+# Spelling variants of the same catalogue namespace. Keys not listed here are still usable:
+# they are only compared after trimming and upper-casing.
+_NAMESPACE_ALIASES = {
+    "HIP": "HIP",
+    "HD": "HD",
+    "HR": "HR",
+    "GAIA": "GAIA_DR3",
+    "GAIA DR3": "GAIA_DR3",
+    "GAIA_DR3": "GAIA_DR3",
+    "SOURCE_ID": "GAIA_DR3",
+    "GAIA_SOURCE_ID": "GAIA_DR3",
+}
+_VALUE_PREFIXES = {
+    "HIP": re.compile(r"^HIP\s*[-:#]?\s*"),
+    "HD": re.compile(r"^HD\s*[-:#]?\s*"),
+    "HR": re.compile(r"^HR\s*[-:#]?\s*"),
+    "GAIA_DR3": re.compile(r"^GAIA(\s*DR3)?\s*[-:#]?\s*"),
+}
 
 
 @dataclass(frozen=True)
@@ -55,18 +76,38 @@ class IdentifierLink:
             raise SchemaError("identifier link keys must be non-empty")
 
     @property
+    def primary_namespace(self) -> str:
+        return canonical_namespace(self.primary_key)
+
+    @property
+    def reference_namespace(self) -> str:
+        return canonical_namespace(self.reference_key)
+
+    @property
     def label(self) -> str:
         if self.primary_key == self.reference_key:
             return self.primary_key
         return f"{self.primary_key}->{self.reference_key}"
 
 
-def normalise_identifier(value: str) -> str | None:
+def canonical_namespace(name: str) -> str:
+    """Canonical namespace for an identifier key: known aliases are merged, others upper-cased."""
+    key = " ".join(name.split()).upper()
+    return _NAMESPACE_ALIASES.get(key, key)
+
+
+def normalise_identifier(value: str, namespace: str | None = None) -> str | None:
     """Canonical form for comparison: trimmed, upper-case, leading zeros removed from numbers.
 
-    '00123' and '123' are the same HD number; 'A1' stays 'A1'. Blank values give None.
+    '00123' and '123' are the same HD number; 'A1' stays 'A1'. With a known `namespace`, its own
+    prefix is dropped too: 'HD 123' and 'HD-123' become '123'. Blank values give None.
     """
     text = " ".join(value.split()).upper()
+    pattern = _VALUE_PREFIXES.get(namespace) if namespace else None
+    if pattern is not None:
+        stripped = pattern.sub("", text).strip()
+        if stripped:
+            text = stripped
     if not text:
         return None
     if text.isdigit():
@@ -74,20 +115,25 @@ def normalise_identifier(value: str) -> str | None:
     return text
 
 
-def _lookup(entry: CatalogueEntry, key: str) -> str | None:
-    raw = entry.identifiers.get(key)
-    return None if raw is None else normalise_identifier(str(raw))
+def _canonical_ids(entry: CatalogueEntry) -> dict[str, set[str]]:
+    """Identifiers by canonical namespace. A namespace with two values is contradictory."""
+    result: dict[str, set[str]] = {}
+    for raw_key, raw_value in entry.identifiers.items():
+        namespace = canonical_namespace(str(raw_key))
+        value = normalise_identifier(str(raw_value), namespace)
+        if value is not None:
+            result.setdefault(namespace, set()).add(value)
+    return result
 
 
 def _build_index(
-    reference: Catalogue, links: tuple[IdentifierLink, ...]
+    reference_ids: list[dict[str, set[str]]], links: tuple[IdentifierLink, ...]
 ) -> dict[tuple[str, str], list[int]]:
     index: dict[tuple[str, str], list[int]] = {}
-    for position, entry in enumerate(reference.entries):
-        for key in {link.reference_key for link in links}:
-            value = _lookup(entry, key)
-            if value is not None:
-                index.setdefault((key, value), []).append(position)
+    for position, ids in enumerate(reference_ids):
+        for namespace in {link.reference_namespace for link in links}:
+            for value in sorted(ids.get(namespace, ())):
+                index.setdefault((namespace, value), []).append(position)
     return index
 
 
@@ -110,31 +156,50 @@ def match_by_identifier(
         raise SchemaError("both catalogues need at least one entry to be cross-matched")
 
     epoch = resolve_reference_epoch(primary, reference, cfg)
-    index = _build_index(reference, link_list)
+    q_ids = [_canonical_ids(e) for e in primary.entries]
+    r_ids = [_canonical_ids(e) for e in reference.entries]
+    index = _build_index(r_ids, link_list)
+    ref_namespaces = {link.reference_namespace for link in link_list}
+    ref_contradictory = {
+        p for p, ids in enumerate(r_ids) if any(len(ids.get(ns, ())) > 1 for ns in ref_namespaces)
+    }
     ref_pos = [propagate_entry(e, epoch, cfg) for e in reference.entries]
 
     # claims[ref position] -> (query id, link labels) that point at it
     found: list[dict[int, list[str]]] = []
+    carried_labels: list[list[str]] = []
+    contradictory_query: list[bool] = []
     unresolved: list[list[str]] = []
     claims: dict[int, set[str]] = {}
-    for query in primary.entries:
+    for i, query in enumerate(primary.entries):
         hits: dict[int, list[str]] = {}
         missing_values: list[str] = []
+        carried: list[str] = []
+        contradictory = False
         for link in link_list:
-            value = _lookup(query, link.primary_key)
-            if value is None:
+            values = sorted(q_ids[i].get(link.primary_namespace, ()))
+            if not values:
                 continue
-            positions = index.get((link.reference_key, value), [])
-            if not positions:
-                missing_values.append(f"{link.primary_key} {value}")
-            for p in positions:
-                hits.setdefault(p, []).append(link.label)
-                claims.setdefault(p, set()).add(query.entry_id)
+            carried.append(link.label)
+            contradictory = contradictory or len(values) > 1
+            for value in values:
+                positions = index.get((link.reference_namespace, value), [])
+                if not positions:
+                    missing_values.append(f"{link.primary_key} {value}")
+                for p in positions:
+                    if link.label not in hits.setdefault(p, []):
+                        hits[p].append(link.label)
+                    claims.setdefault(p, set()).add(query.entry_id)
         found.append(hits)
         unresolved.append(missing_values)
+        carried_labels.append(carried)
+        contradictory_query.append(contradictory)
 
     results = [
-        _decide(q_entry, found[i], unresolved[i], link_list, ref_pos, claims, epoch, cfg)
+        _decide(
+            q_entry, found[i], unresolved[i], link_list, ref_pos, claims, epoch, cfg,
+            carried_labels[i], contradictory_query[i], ref_contradictory,
+        )
         for i, q_entry in enumerate(primary.entries)
     ]
     return CrossMatchRun(primary, reference, cfg, epoch, results, IDENTIFIER_ALGORITHM)
@@ -149,10 +214,13 @@ def _decide(
     claims: dict[int, set[str]],
     epoch: float,
     cfg: MatchConfig,
+    carried: list[str],
+    contradictory: bool,
+    ref_contradictory: set[int],
 ) -> MatchResult:
     q = propagate_entry(query, epoch, cfg)
     assumptions = list(q.assumptions)
-    has_any_id = any(_lookup(query, link.primary_key) is not None for link in links)
+    has_any_id = bool(carried)
 
     if not hits:
         reason = ID_NOT_FOUND if has_any_id else ID_MISSING
@@ -161,7 +229,11 @@ def _decide(
             if has_any_id
             else "query has none of the linked identifiers: " + ", ".join(link.label for link in links)
         )
-        return MatchResult(query, UNMATCHED, [NO_CANDIDATES, reason], [], notes=[note],
+        unmatched_reasons = [NO_CANDIDATES, reason]
+        if contradictory:
+            unmatched_reasons.append(ID_CONTRADICTORY)
+            note += "; the query also gives contradictory values within one identifier namespace"
+        return MatchResult(query, UNMATCHED, unmatched_reasons, [], notes=[note],
                            assumptions=assumptions)  # fmt: skip
 
     reasons: list[str] = []
@@ -192,9 +264,7 @@ def _decide(
         if not reasons:
             reasons.append(ID_CONFLICT)
             notes.append("identifiers resolve to several different reference records")
-    elif len(ids_used) < len(
-        [link for link in links if _lookup(query, link.primary_key) is not None]
-    ):
+    elif len(ids_used) < len(carried):
         notes.append(
             "some identifiers were absent from the reference; the match rests on "
             + ", ".join(sorted(ids_used))
@@ -229,6 +299,9 @@ def _decide(
         ))  # fmt: skip
         assumptions.extend(a for a in ev.assumptions if a not in assumptions)
 
+    if contradictory or any(p in ref_contradictory for p in hits):
+        reasons.append(ID_CONTRADICTORY)
+        notes.append("a record gives different values within one identifier namespace")
     best = candidates[0]
     if best.normalized_separation > cfg.accept_sigma:
         reasons.append(POSITION_INCONSISTENT)
