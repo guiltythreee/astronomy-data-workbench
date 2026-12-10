@@ -37,5 +37,5 @@ strict = true
 files = ["src"]
 
 [[tool.mypy.overrides]]
-module = ["astropy", "astropy.*"]
+module = ["astropy", "astropy.*", "erfa", "erfa.*"]
 ignore_missing_imports = true
