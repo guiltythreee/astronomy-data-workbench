@@ -11,7 +11,7 @@ from hypothesis import strategies as st
 
 from astronomy_data_workbench.sources.bsc import RawTable, parse_dec, parse_number, parse_ra
 from astronomy_data_workbench.validation import ACCEPTED, REJECTED, REVIEW, validate_table
-from conftest import HEADER
+from tests.conftest import HEADER
 
 
 @given(st.floats(min_value=0, max_value=359.999999, allow_nan=False))
