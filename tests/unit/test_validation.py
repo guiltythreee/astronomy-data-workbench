@@ -10,7 +10,7 @@ from astronomy_data_workbench.validation import (
     validate_table,
 )  # fmt: skip
 from astronomy_data_workbench.validation.issues import INFO
-from conftest import HEADER, row
+from tests.conftest import HEADER, row
 
 
 def run(make_tsv, rows, cfg=None, **kw):
@@ -138,9 +138,11 @@ def test_zero_and_missing_parallax_are_unchanged(make_tsv):
 
 
 def test_missing_required_column_is_fatal(make_tsv):
-    path = make_tsv([["1", "1.0"]], header=["HR", "Vmag"])
-    with pytest.raises(SchemaError, match="RAJ2000"):
-        validate_table(read_raw_table(path))
+    header = [h for h in HEADER if h != "Parallax"]
+    r = run(make_tsv, [[c for c, h in zip(row(), HEADER, strict=True) if h != "Parallax"]],
+            header=header)  # fmt: skip
+    assert any(i.code == "FILE_MISSING_COLUMN" and i.field == "Parallax" for i in r.file_issues)
+    assert r.rows[0].outcome == ACCEPTED
 
 
 def test_duplicate_header_is_fatal(make_tsv):
