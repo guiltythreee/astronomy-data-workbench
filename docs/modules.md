@@ -48,7 +48,9 @@ nearest angular distance.
 - Keeps candidate alternatives with confidence scores and evidence.
 - Never silently accepts an uncertain pair.
 
-**Status:** partial and **UNVERIFIED**. Epoch-corrected positional matching, preserved candidates,
+**Status:** partial and **UNVERIFIED**. A Gaia DR3 ESA TAP CSV loader now maps J2016.0 ICRS
+positions, proper motion, parallax, Gaia G, BP-RP colour and the HIP cross-identifier; it is tested
+on synthetic rows only. Epoch-corrected positional matching, preserved candidates,
 manual-review routing and resolution, evidence records and a positionally checked identifier path
 are built. A BSC-to-Hipparcos-2 comparison using an identifier route and a positional route has been
 run on real exports; the methods agree on most accepted pairs, but this is internal consistency,
