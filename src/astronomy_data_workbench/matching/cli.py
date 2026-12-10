@@ -40,6 +40,15 @@ def _load(path: Path, args: argparse.Namespace) -> Catalogue:
             path, position_error_mas=args.gaia_position_error_mas
         )
     if path.suffix.lower() == ".jsonl":
+        from astronomy_data_workbench.matching.hipparcos import load_hip2_validated_jsonl
+
+        try:
+            first_line = next(line for line in path.read_text("utf-8").splitlines() if line.strip())
+            first_record = json.loads(first_line).get("record", {})
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError, StopIteration):
+            first_record = {}
+        if isinstance(first_record, dict) and "HIP" in first_record:
+            return load_hip2_validated_jsonl(path)
         if args.bsc_position_error_mas is None:
             raise SchemaError(
                 f"{path.name} looks like BSC validator output; BSC publishes no position error, "
