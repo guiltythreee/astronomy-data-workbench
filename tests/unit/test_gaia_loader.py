@@ -137,7 +137,7 @@ def test_cli_routes_hipparcos2_validator_jsonl_to_hip2_loader(tmp_path):
         },
     }
     path = tmp_path / "hip2-validated.jsonl"
-    path.write_text(json.dumps(row_data) + "\\n", encoding="utf-8")
+    path.write_text(json.dumps(row_data) + "\n", encoding="utf-8")
     args = Namespace(
         gaia_position_error_mas=None,
         bsc_position_error_mas=None,
