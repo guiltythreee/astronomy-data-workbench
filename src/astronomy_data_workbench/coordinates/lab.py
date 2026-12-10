@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import astropy
+import erfa
 import numpy
 
 from .reference import (
@@ -20,13 +21,15 @@ from .reference import (
     run_reference_suite,
     run_refraction_suite,
 )
+from .sofa_reference import run_sofa_suite
 
-LAB_VERSION = "0.1.0"
+LAB_VERSION = "0.2.0"
 SUITES = {
     "propagation_and_frames": run_reference_suite,
     "horizontal_mean_place": run_horizontal_suite,
     "apparent_place": run_apparent_suite,
     "refraction": run_refraction_suite,
+    "sofa_stage_comparison": run_sofa_suite,
 }
 
 
@@ -45,6 +48,8 @@ def run_all() -> dict[str, object]:
         "environment": {
             "python": platform.python_version(),
             "astropy": astropy.__version__,
+            "pyerfa": erfa.__version__,
+            "liberfa": erfa.version.erfa_version,
             "numpy": numpy.__version__,
         },
         "run_timestamp_utc": datetime.now(UTC).isoformat(timespec="seconds"),

@@ -1,9 +1,10 @@
 import json
 from pathlib import Path
 
+from tests.conftest import FIXTURE
+
 from astronomy_data_workbench.cli import main
 from astronomy_data_workbench.provenance import sha256_file
-from conftest import FIXTURE
 
 
 def export(out: Path, *extra: str) -> int:

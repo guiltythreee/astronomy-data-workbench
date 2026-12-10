@@ -1,20 +1,21 @@
 # Coordinate Accuracy Laboratory (Tool 04)
 
-**Status: partially built (Phase 3).** Propagation, frames, horizontal coordinates,
-nutation/aberration and refraction are checked. Topocentric parallax is not.
+**Status: partially built (Phase 3).** The lab checks epoch propagation, frames, horizontal coordinates,
+apparent place, nutation and refraction. It now includes a stage-by-stage comparison with IAU SOFA
+routines through pyerfa. Topocentric parallax, solar-system bodies and several apparent-place effects
+remain outside the ADW pipeline.
 
-The lab compares ADW's *independent* implementations of astronomy formulas against
-published examples and against Astropy, and records residuals with stated tolerances.
-Results are data in a JSON report. A tolerance is a statement about how far two
-approximate models are allowed to disagree. It is not a claim of proven accuracy.
+The lab compares ADW's independent implementations against published examples, Astropy and SOFA.
+It records numerical residuals with stated tolerances. A tolerance bounds disagreement between
+models; it is not a claim of observational accuracy.
 
 ## Run it
 
-    python -m astronomy_data_workbench.coordinates --out coords-lab-report.json
+    adw coords-lab --out coords-lab-report.json
 
-Exit code 0 means no gated check failed; 1 means at least one did. The report lists every
-check (residual, unit, tolerance, pass/fail, note), the Python/Astropy/NumPy versions, and
-a `content_sha256` over everything except the run timestamp.
+Exit code 0 means no gated check failed; 1 means at least one did. The JSON report records every
+check (residual, unit, tolerance, pass/fail and note), the Python/Astropy/pyerfa/liberfa/NumPy
+versions, and a `content_sha256` over everything except the run timestamp.
 
 ## Conventions the lab enforces
 
@@ -25,31 +26,39 @@ a `content_sha256` over everything except the run timestamp.
 - Refraction is a separate effect and is never folded into geometric altitude.
 - UT1-UTC is an explicit input. It is never guessed.
 
-## Suites and tolerances (25 checks)
+## Suites and checks (32 total)
 
-| Suite | Check | Tolerance | Why this tolerance |
-|---|---|---|---|
-| propagation_and_frames (6) | Rigorous space-motion propagation vs Astropy, 2 stars x 2 epochs (J1991.25, J2016.0) | 0.1 mas | Same model written independently. An extreme-proper-motion star shows about 0.03 mas; cause not confirmed (possibly relativistic terms in Astropy). |
-| | Linear propagation vs Astropy (informational) | 1 mas | Not gated. Fails on purpose (about 165 mas) to show linear propagation is unsafe for high proper motion. |
-| | FK5(J2000) to ICRS offset | 0 < offset < 100 mas | Sanity bound only (about 30 mas observed). Guards against conflating the frames. |
-| horizontal_mean_place (7) | GMST vs Meeus ex. 12.a | 0.01 arcsec | Published value. |
-| | Altitude and azimuth vs Meeus ex. 13.b | 1 arcsec each | Published value. |
-| | Mean-place pipeline vs Astropy (2 stars, alt and az) | 60 arcsec | Pipeline omits nutation, aberration and UT1-UTC. Deliberately loose. |
-| apparent_place (8) | Nutation vs Meeus ex. 22.a | 0.2 arcsec | 4-term series against a full-theory value. |
-| | Apparent-place altitude/azimuth vs Astropy (3 stars) | 2 arcsec | Residuals observed below 0.6 arcsec. The rest covers diurnal aberration and light deflection, which were not tested individually. |
-| refraction (4) | Horizon refraction vs standard 34.5 arcmin | 1 arcmin | Real horizon refraction varies with weather. |
-| | Zenith refraction | 0.01 arcmin | Formula constant makes it vanish. |
-| | Saemundsson/Bennett round trip, 5-89 deg | 5 arcsec | Two approximate models; not an exact inverse. |
-| | 40 sky positions vs Astropy, alt 10-85 deg | 12 arcsec | Mine runs about 5% larger. Both are approximate; which is closer to real conditions is unresolved. |
+| Suite | Checks | Reference / scope |
+|---|---:|---|
+| propagation_and_frames | 6 | Rigorous space-motion propagation vs Astropy; linear propagation is informational and intentionally demonstrates high-PM error; FK5(J2000)-ICRS frame offset sanity check. |
+| horizontal_mean_place | 7 | GMST and horizontal coordinates vs Meeus published examples; mean-place pipeline vs Astropy with deliberately loose tolerance for omitted effects. |
+| apparent_place | 8 | Nutation vs Meeus example and apparent-place altitude/azimuth vs Astropy. |
+| refraction | 4 | Horizon and zenith refraction, Saemundsson/Bennett round trip, and 40 sky positions vs Astropy. |
+| sofa_stage_comparison | 7 | 300 fixed-seed random cases per stage, compared with SOFA routines via pyerfa: GMST/gmst06, obliquity/obl06, nutation/nut06a, precession/pmat06, apparent place/atci13 and apparent az-alt/atco13. |
+
+The SOFA comparison spans dates 1980-2060 for the stage checks and 2000-2026 for the azimuth/altitude
+chain, staying inside SOFA's leap-second table. The detailed residuals and model-difference analysis
+are recorded in `docs/coordinate-accuracy.md`.
+
+## Interpreting the SOFA comparison
+
+The first gates for GMST, mean obliquity and precession were too tight and failed. ADW's pipeline
+uses IAU 1976 models (via Meeus), while the SOFA comparison uses IAU 2006. The measured differences
+follow published model offsets and rates, so these three checks now use documented envelopes rather
+than treating the model differences as arithmetic bugs. The raw residuals remain in the report.
+
+The remaining SOFA checks use tolerances based on the documented accuracy of the Meeus approximations.
+The report's passing status means the tested implementations agree within those model-specific gates.
+It does not establish that either pipeline matches observed star positions.
 
 ## Known limits
 
-- Test star values (a Barnard's Star-like and a Sirius-like entry) are realistic inputs, not
-  authoritative data. Residuals compare two calculations on the same input.
-- Astropy is the main comparison source. It is mature but not the final authority. A second
-  independent reference (SOFA, published test vectors) would strengthen the lab.
-- UT1-UTC for 2026-11-16 comes from Astropy's predicted tables. Measured data may differ.
-- Sky positions and the test date are fixed so runs are reproducible.
-- Not covered: topocentric versus geocentric parallax (relevant to the Moon and planets,
-  not stars), light deflection, diurnal aberration, and refraction near the horizon.
-- Nothing here validates the BSC parser. That still needs a real BSC export.
+- The test stars are realistic inputs, not authoritative catalogue measurements. Most residuals
+  compare two calculations on the same input.
+- The SOFA suite uses a fixed UT1-UTC offset and no polar motion.
+- The ADW apparent-place pipeline omits solar light deflection and diurnal aberration; these effects
+  contribute to the apparent-place and alt/az residuals.
+- Topocentric parallax (important for the Moon and planets), solar-system bodies and near-horizon
+  refraction under varying weather are not fully validated.
+- No result here validates catalogue positions or the BSC parser; those require separate real-data
+  validation.
