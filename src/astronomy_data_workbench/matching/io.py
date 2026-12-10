@@ -45,7 +45,7 @@ _FILE_KEYS = {"format", "catalogue", "synthetic", "frame", "epoch", "position_er
               "description", "entries"}  # fmt: skip
 _ENTRY_KEYS = {"id", "ra_deg", "dec_deg", "epoch", "pos_err_mas", "pm_ra_cosdec_mas_yr",
                "pm_dec_mas_yr", "pm_err_mas_yr", "parallax_mas", "parallax_err_mas",
-               "radial_velocity_km_s", "mag", "passband", "frame", "identifiers",
+               "radial_velocity_km_s", "mag", "colour_bp_rp", "passband", "frame", "identifiers",
                "synthetic"}  # fmt: skip
 
 
@@ -126,7 +126,9 @@ def catalogue_from_dict(data: dict[str, Any], provenance: dict[str, Any]) -> Cat
             parallax_mas=_num(raw.get("parallax_mas"), f"{where}.parallax"),
             parallax_err_mas=_num(raw.get("parallax_err_mas"), f"{where}.parallax_err"),
             radial_velocity_km_s=_num(raw.get("radial_velocity_km_s"), f"{where}.rv"),
-            mag=_num(raw.get("mag"), f"{where}.mag"), passband=passband,
+            mag=_num(raw.get("mag"), f"{where}.mag"),
+            colour_bp_rp=_num(raw.get("colour_bp_rp"), f"{where}.colour_bp_rp"),
+            passband=passband,
             identifiers=dict(identifiers),
             synthetic=bool(raw.get("synthetic", synthetic)),
         ))  # fmt: skip
