@@ -16,7 +16,7 @@ catalogue files **before** any application (such as Star Map) consumes them.
 | 01 | Catalogue Acquisition Manager | partial (local-file manifest + SHA-256) |
 | 02 | Star Catalogue Validator | available (BSC TSV) |
 | 03 | Astronomical Cross-Matching Workbench | partial: positional + exact identifier paths, **UNVERIFIED** |
-| 04 | Coordinate Accuracy Laboratory | partial (reference suites + CLI) |
+| 04 | Coordinate Accuracy Laboratory | partial (reference suites + SOFA stage comparison + CLI) |
 | 05 | Star Identity Explorer | partial (local HTML + synthetic fixture) |
 
 Details: `docs/modules.md`, or run `adw modules`.
@@ -40,7 +40,7 @@ adw validate hip2-tsv my_hipparcos2_export.tsv      # Hipparcos-2 validation
 adw export bsc-tsv my_bsc_export.tsv --out adw-out  # write the audit bundle
 adw audit adw-out --source my_bsc_export.tsv        # re-verify checksums
 adw modules                                         # list the modules and their status
-adw coords-lab --out coords-report.json             # coordinate reference suites (NumPy/Astropy)
+adw coords-lab --out coords-report.json             # coordinate reference suites (NumPy/Astropy/SOFA)
 adw explorer --out identity-explorer.html           # local explorer (bundled records are synthetic)
 adw crossmatch demo --out demo-out                  # UNVERIFIED: synthetic cross-match scenarios
 ```
