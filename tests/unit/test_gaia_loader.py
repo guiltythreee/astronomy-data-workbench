@@ -1,5 +1,7 @@
 """Gaia DR3 TAP CSV loader tests using synthetic rows only."""
 
+# ruff: noqa: I001
+
 import pytest
 
 from astronomy_data_workbench.errors import SchemaError
