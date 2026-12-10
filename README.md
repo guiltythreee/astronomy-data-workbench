@@ -40,6 +40,8 @@ Requires Python 3.12+, NumPy, Astropy and pyerfa for the coordinate laboratory. 
 adw inspect my_bsc_export.tsv                       # what is in this file?
 adw validate bsc-tsv my_bsc_export.tsv              # BSC validation
 adw validate hip2-tsv my_hipparcos2_export.tsv      # Hipparcos-2 validation
+# The TAP SELECT list must include g.ra_error and g.dec_error for measured positional errors.
+adw crossmatch run-ids gaia_dr3_g_lt_8_with_hipparcos2.csv hip2-validated.jsonl --link HIP --out gaia-hip-out
 adw export bsc-tsv my_bsc_export.tsv --out adw-out  # write the audit bundle
 adw audit adw-out --source my_bsc_export.tsv        # re-verify checksums
 adw modules                                         # list the modules and their status
@@ -88,6 +90,16 @@ export profile documented in `docs/validation-policy.md`. Positions are ICRS at 
 measurements are informational, not failures. Large proper motions are retained without an
 arbitrary upper limit. Real-data validation of the I/311/hip2 export (117,955 rows, all accepted) is recorded in
 `docs/real-data-validation.md`.
+
+### Gaia DR3 TAP CSV loading
+
+`adw crossmatch` accepts the ESA Gaia Archive TAP CSV produced by the bright-star query. The loader
+records Gaia DR3 positions as ICRS at J2016.0, preserves `source_id`, the optional HIP cross-ID,
+Gaia G magnitude, BP-RP colour, parallax, proper motion and radial velocity. Include `g.ra_error`
+and `g.dec_error` in the TAP `SELECT` list to carry the catalogue's per-coordinate uncertainties.
+If those columns are absent, the loader refuses to invent an uncertainty; provide an explicit
+`--gaia-position-error-mas` fallback. The CSV loader has synthetic-row tests only; Gaia real-data
+validation and cross-match calibration remain open.
 
 ## Key conventions (BSC)
 
