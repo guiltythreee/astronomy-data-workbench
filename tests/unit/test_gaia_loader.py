@@ -1,10 +1,13 @@
 """Gaia DR3 TAP CSV loader tests using synthetic rows only."""
 
 import csv
+import json
+from argparse import Namespace
 
 import pytest
 
 from astronomy_data_workbench.errors import SchemaError
+from astronomy_data_workbench.matching.cli import _load
 from astronomy_data_workbench.matching.gaia import load_gaia_dr3_csv
 from astronomy_data_workbench.matching.io import catalogue_from_dict, catalogue_to_dict
 
@@ -119,6 +122,30 @@ def test_wrong_header_is_rejected(tmp_path):
     with pytest.raises(SchemaError, match="missing Gaia TAP columns"):
         load_gaia_dr3_csv(path)
 
+
+
+def test_cli_routes_hipparcos2_validator_jsonl_to_hip2_loader(tmp_path):
+    row_data = {
+        "outcome": "accepted",
+        "raw": {"e_RArad": "0.3", "e_DErad": "0.4", "e_pmRA": "0.2", "e_pmDE": "0.3"},
+        "record": {
+            "HIP": 456,
+            "position": {"ra_deg": 120.5, "dec_deg": -22.25, "frame": "ICRS",
+                         "epoch_jyear": 1991.25},
+            "astrometry": {"Plx": 12.4, "e_Plx": 0.5, "pmRA": -31.2, "pmDE": 8.5},
+            "photometry": {"Hpmag": 6.7},
+        },
+    }
+    path = tmp_path / "hip2-validated.jsonl"
+    path.write_text(json.dumps(row_data) + "\\n", encoding="utf-8")
+    args = Namespace(
+        gaia_position_error_mas=None,
+        bsc_position_error_mas=None,
+        bsc_pm_error_mas_yr=None,
+    )
+    catalogue = _load(path, args)
+    assert catalogue.name == "HIP2"
+    assert catalogue.entries[0].identifiers["HIP"] == "456"
 
 def test_one_sided_proper_motion_is_rejected_by_entry_model(tmp_path):
     path = write_csv(tmp_path / "pm.csv", [row(pmdec="")])
