@@ -1,8 +1,5 @@
 """Gaia DR3 TAP CSV loader tests using synthetic rows only."""
 
-import csv
-import json
-
 import pytest
 
 from astronomy_data_workbench.errors import SchemaError
@@ -18,6 +15,8 @@ HEADER = [
 
 
 def write_csv(path, rows, header=HEADER):
+    import csv
+
     with path.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle)
         writer.writerow(header)
@@ -124,6 +123,8 @@ def test_wrong_header_is_rejected(tmp_path):
 
 
 def test_cli_routes_hipparcos2_validator_jsonl_to_hip2_loader(tmp_path):
+    import json
+
     row_data = {
         "outcome": "accepted",
         "raw": {"e_RArad": "0.3", "e_DErad": "0.4", "e_pmRA": "0.2", "e_pmDE": "0.3"},
