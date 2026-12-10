@@ -67,7 +67,10 @@ numerical residuals with stated tolerances.
 - Compares with independent implementations or published reference cases.
 
 **Command:** `adw coords-lab [--out report.json]`.
-**Status:** partial implementation present. Reference suites and a JSON-report CLI exist; Astropy is used for independent comparisons. Real-catalogue validation and further topocentric/environment coverage remain outstanding.
+**Status:** partial implementation present. Reference suites, a SOFA (`pyerfa`) stage-by-stage
+comparison over 300 random cases, and a JSON-report CLI exist; results are in
+`docs/coordinate-accuracy.md`. Light deflection, diurnal aberration, topocentric parallax and
+real-catalogue validation remain outstanding.
 
 ## 05 · Star Identity Explorer
 
@@ -80,4 +83,5 @@ and validation state, with uncertainty shown, not hidden.
 - Presents validated data only; it never changes the data.
 
 **Command:** `adw explorer [records.json] [--out identity-explorer.html]`.
-**Status:** partial implementation present. A local searchable HTML explorer can be built; bundled records are synthetic fixtures, and validated production catalogue integration is not complete.
+**Status:** partial implementation present. A local searchable HTML explorer can be built; bundled
+records are synthetic fixtures, and validated production catalogue integration is not complete.
