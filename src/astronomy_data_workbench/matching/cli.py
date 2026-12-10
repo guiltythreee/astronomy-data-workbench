@@ -44,7 +44,10 @@ def _load(path: Path, args: argparse.Namespace) -> Catalogue:
 
         try:
             first_line = next(line for line in path.read_text("utf-8").splitlines() if line.strip())
-            first_record = json.loads(first_line).get("record", {})
+            first_payload = json.loads(first_line)
+            first_record = (
+                first_payload.get("record", {}) if isinstance(first_payload, dict) else {}
+            )
         except (OSError, UnicodeDecodeError, json.JSONDecodeError, StopIteration):
             first_record = {}
         if isinstance(first_record, dict) and "HIP" in first_record:
