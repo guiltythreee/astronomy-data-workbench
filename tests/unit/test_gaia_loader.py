@@ -1,8 +1,8 @@
 """Gaia DR3 TAP CSV loader tests using synthetic rows only."""
 
+from argparse import Namespace
 import csv
 import json
-from argparse import Namespace
 
 import pytest
 
