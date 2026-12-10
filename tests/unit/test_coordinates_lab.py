@@ -134,5 +134,6 @@ def test_lab_cli_writes_report_and_is_reproducible(tmp_path):
     assert data["all_passed"] is True
     assert set(data["suites"]) == {
         "propagation_and_frames", "horizontal_mean_place", "apparent_place", "refraction",
+        "sofa_stage_comparison",
     }
     assert data["content_sha256"] == content_checksum(run_all())
