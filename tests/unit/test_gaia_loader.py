@@ -1,6 +1,5 @@
 """Gaia DR3 TAP CSV loader tests using synthetic rows only."""
 
-import argparse
 import csv
 import json
 
@@ -138,12 +137,12 @@ def test_cli_routes_hipparcos2_validator_jsonl_to_hip2_loader(tmp_path):
     }
     path = tmp_path / "hip2-validated.jsonl"
     path.write_text(json.dumps(row_data) + "\n", encoding="utf-8")
-    args = argparse.Namespace(
-        gaia_position_error_mas=None,
-        bsc_position_error_mas=None,
-        bsc_pm_error_mas_yr=None,
-    )
-    catalogue = _load(path, args)
+    class Args:
+        gaia_position_error_mas = None
+        bsc_position_error_mas = None
+        bsc_pm_error_mas_yr = None
+
+    catalogue = _load(path, Args())
     assert catalogue.name == "HIP2"
     assert catalogue.entries[0].identifiers["HIP"] == "456"
 
