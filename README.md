@@ -40,6 +40,7 @@ Requires Python 3.12+, NumPy, Astropy and pyerfa for the coordinate laboratory. 
 adw inspect my_bsc_export.tsv                       # what is in this file?
 adw validate bsc-tsv my_bsc_export.tsv              # BSC validation
 adw validate hip2-tsv my_hipparcos2_export.tsv      # Hipparcos-2 validation
+# The TAP SELECT list must include g.ra_error and g.dec_error for measured positional errors.
 adw crossmatch run-ids gaia_dr3_g_lt_8_with_hipparcos2.csv hip2-validated.jsonl --link HIP --out gaia-hip-out
 adw export bsc-tsv my_bsc_export.tsv --out adw-out  # write the audit bundle
 adw audit adw-out --source my_bsc_export.tsv        # re-verify checksums
