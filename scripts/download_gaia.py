@@ -1,0 +1,219 @@
+"""Download Gaia DR3 bright stars, with Hipparcos-2 cross-identifiers, from the ESA Gaia archive.
+
+Standalone: needs only Python 3.9+ (standard library). The built-in client is tried first; if it
+fails, `astroquery` is used when installed. Pick one with --method builtin or --method astroquery.
+
+    python download_gaia.py --out gaia_dr3_g8.csv
+
+It runs an asynchronous ADQL query (the archive limits synchronous queries to a few thousand rows),
+waits for it, downloads the CSV and then CHECKS the result. An empty or tiny file is an error, never
+a silent success: an earlier VizieR export without a position constraint came back as 0 rows.
+Alongside the CSV it writes `<out>.provenance.json` (query, service, date, row count, SHA-256).
+
+Gaia DR3 positions are ICRS at epoch J2016.0; proper motions are mas/yr (pmra includes cos dec).
+Check the Gaia archive's terms of use before redistributing the data.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
+from datetime import datetime, timezone
+from pathlib import Path
+
+TAP_BASE = "https://gea.esac.esa.int/tap-server/tap"
+REQUIRED_COLUMNS = ("source_id", "ra", "dec", "parallax", "pmra", "pmdec", "phot_g_mean_mag", "hip")
+DEFAULT_G_LIMIT = 8.0
+MIN_ROWS = 10_000  # G < 8 holds tens of thousands of stars; far fewer means the query went wrong
+TERMINAL_PHASES = {"COMPLETED", "ERROR", "ABORTED"}
+
+
+class DownloadError(Exception):
+    """A download or validation problem, with a message meant for the person running the script."""
+
+
+def build_query(g_limit: float = DEFAULT_G_LIMIT, *, minimal: bool = False) -> str:
+    """ADQL for Gaia DR3 sources brighter than `g_limit`, left-joined to the Hipparcos-2 best neighbour.
+
+    `minimal` drops the optional cross-match quality columns in case the archive renamed them.
+    """
+    optional = "" if minimal else (
+        ",\n       h.angular_distance AS hip_angular_distance_arcsec,"
+        "\n       h.number_of_neighbours AS hip_n_neighbours,"
+        "\n       h.xm_flag AS hip_xm_flag"
+    )
+    return (
+        "SELECT g.source_id, g.ra, g.dec, g.ra_error, g.dec_error,\n"
+        "       g.parallax, g.parallax_error, g.pmra, g.pmra_error, g.pmdec, g.pmdec_error,\n"
+        "       g.phot_g_mean_mag, g.bp_rp, g.radial_velocity, g.ruwe, g.astrometric_params_solved,\n"
+        f"       h.original_ext_source_id AS hip{optional}\n"
+        "FROM gaiadr3.gaia_source AS g\n"
+        "LEFT OUTER JOIN gaiadr3.hipparcos2_best_neighbour AS h ON g.source_id = h.source_id\n"
+        f"WHERE g.phot_g_mean_mag < {g_limit:g}"
+    )
+
+
+# ---------------------------------------------------------------- built-in TAP/UWS client
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Return the 303 itself: its Location header is the job URL."""
+
+    def redirect_request(self, *args: object, **kwargs: object) -> None:  # type: ignore[override]
+        return None
+
+
+def _log(message: str) -> None:
+    print(message, flush=True)
+
+
+def _read(opener: urllib.request.OpenerDirector, url: str, timeout: float = 120.0) -> str:
+    with opener.open(url, timeout=timeout) as response:
+        return str(response.read().decode("utf-8", "replace")).strip()
+
+
+def uws_download(
+    query: str,
+    out: Path,
+    *,
+    tap_base: str = TAP_BASE,
+    poll_seconds: float = 5.0,
+    max_wait_seconds: float = 3600.0,
+) -> None:
+    """Run `query` as an asynchronous TAP job and save the CSV result to `out`."""
+    opener = urllib.request.build_opener(_NoRedirect)
+    form = urllib.parse.urlencode(
+        {"REQUEST": "doQuery", "LANG": "ADQL", "FORMAT": "csv", "PHASE": "RUN", "QUERY": query}
+    ).encode("utf-8")
+    request = urllib.request.Request(f"{tap_base}/async", data=form, method="POST")
+    job_url = ""
+    try:
+        with opener.open(request, timeout=120) as response:
+            job_url = response.headers.get("Location", "") or ""
+            if not job_url:  # some servers answer 200 with the job description
+                root = ET.fromstring(response.read())
+                job_id = next((e.text for e in root.iter() if e.tag.endswith("jobId")), None)
+                job_url = f"{tap_base}/async/{job_id}" if job_id else ""
+    except urllib.error.HTTPError as exc:
+        if exc.code in (301, 302, 303, 307, 308):
+            job_url = exc.headers.get("Location", "") or ""
+        else:
+            raise DownloadError(
+                f"the archive rejected the query (HTTP {exc.code}): "
+                f"{exc.read().decode('utf-8', 'replace')[:500]}"
+            ) from exc
+    if not job_url:
+        raise DownloadError("the archive did not return a job address")
+    job_url = urllib.parse.urljoin(tap_base + "/", job_url)
+    _log(f"job submitted: {job_url}")
+
+    started = time.monotonic()
+    phase = ""
+    while phase not in TERMINAL_PHASES:
+        if time.monotonic() - started > max_wait_seconds:
+            raise DownloadError(f"gave up after {max_wait_seconds:.0f} s; job still {phase or 'unknown'}")
+        phase = _read(opener, f"{job_url}/phase").upper()
+        if phase == "PENDING":  # created but not started
+            opener.open(urllib.request.Request(
+                f"{job_url}/phase", data=b"PHASE=RUN", method="POST"), timeout=60).close()
+        if phase not in TERMINAL_PHASES:
+            _log(f"  job {phase.lower() or 'waiting'} ({time.monotonic() - started:.0f} s)")
+            time.sleep(poll_seconds)
+    if phase != "COMPLETED":
+        detail = ""
+        try:
+            detail = _read(opener, f"{job_url}/error")
+        except (urllib.error.URLError, OSError):
+            pass
+        raise DownloadError(f"the archive job ended as {phase}: {detail[:800] or 'no detail given'}")
+
+    _log("job finished; downloading the result")
+    part = out.with_suffix(out.suffix + ".part")
+    with opener.open(f"{job_url}/results/result", timeout=300) as response, part.open("wb") as fh:
+        total = 0
+        while chunk := response.read(1 << 20):
+            fh.write(chunk)
+            total += len(chunk)
+            _log(f"  {total / 1e6:.1f} MB")
+    part.replace(out)
+
+
+# --------------------------------------------------------------- optional astroquery path
+
+
+def astroquery_download(query: str, out: Path) -> None:
+    try:
+        from astroquery.gaia import Gaia
+    except ImportError as exc:
+        raise DownloadError("astroquery is not installed (pip install astroquery)") from exc
+    Gaia.ROW_LIMIT = -1  # the default silently truncates results
+    _log("running the query through astroquery (this can take a minute or two)")
+    job = Gaia.launch_job_async(query, dump_to_file=False)
+    job.get_results().write(str(out), format="ascii.csv", overwrite=True)
+
+
+# ---------------------------------------------------- checking the result
+
+
+def check_csv(path: Path, *, min_rows: int = MIN_ROWS) -> dict[str, object]:
+    """Read the finished CSV and refuse anything that looks wrong. Returns a summary."""
+    try:
+        with path.open(newline="", encoding="utf-8") as fh:
+            reader = csv.DictReader(fh)
+            header = [h.strip().lower() for h in (reader.fieldnames or [])]
+            missing = [c for c in REQUIRED_COLUMNS if c not in header]
+            if missing:
+                raise DownloadError(
+                    f"{path.name} lacks expected columns {missing}; it has {header[:12]}"
+                )
+            rows = with_hip = with_pm = 0
+            for row in reader:
+                rows += 1
+                values = {k.strip().lower(): (v or "").strip() for k, v in row.items() if k}
+                with_hip += bool(values.get("hip"))
+                with_pm += bool(values.get("pmra"))
+    except (OSError, UnicodeDecodeError, csv.Error)  exc:
+        raise DownloadError(f"cannot read {path.name} as CSV: {exc}") from exc
+    if rows < min_rows:
+        raise DownloadError(
+ÛHÜÝÜßHÝÊÊHØ[YHXÚÈ
+^XÝY[ÈÙÝ\Ø[ÈÜÈ
+KH]Y\HØXHYÝÈÚ]]ÚÝ[ÈÝ[ÈØ\ÈÙ\
+BYÚ]Ú\OHZ\ÙHÝÛØY\ÜÈÝÈ\ÈH\\ÛÜÈY[YY\ÈHÜÜÜË[X]ÚÚ[]\YÝ[ÈB]\ÈÝÜÈÝÜËÝÜ×ÝÚ]Ú\Ú]Ú\ÝÜ×ÝÚ]ÜÜ\Û[Ý[ÛÚ]Ü_BYÚLMÛÙ]]
+HOÝYÙ\ÝH\ÚXÚLM
+BÚ]]Ü[H\ÈÚ[HÚ[ÈHXY
+H
+NYÙ\Ý\]JÚ[ÊB]\YÙ\Ý^YÙ\Ý
+
+BYXZ[\Ý\ÝÜÝHÛHHÛJHO[\H\Ü\ÙK\Ý[Y[\Ù\\ØÜ\[ÛW×ÙØ××ËÜX]\ØÛ\ÜÏX\Ü\ÙK]Ñ\ØÜ\[Û[ÜX]\B\YØ\Ý[Y[
+K[Ý]\OT]Y][T]
+ØZXWÙ×ÙÎÜÝJB\YØ\Ý[Y[
+KYË[[Z]\OYØ]Y][QQUSÑ×ÓSRU[HÙY\È[ÝÈ\È
+Y][
+HB\YØ\Ý[Y[
+K[Y]ÙÚÚXÙ\ÏJ]]ÈZ[[\ÝÜ]Y\HKY][H]]ÈB\YØ\Ý[Y[
+K[Z[[X[XÝ[ÛHÝÜWÝYH[HÚÚ\Ü[Û[ÜÜÜË[X]Ú]X[]HÛÛ[[ÈB\YØ\Ý[Y[
+K[Z[\ÝÜÈ\OZ[Y][SRSÔÕÔË[HZ[Y]Ù\ÝÜÈÛÛYHXÚÈB\YØ\Ý[Y[
+KYÜÙHXÝ[ÛHÝÜWÝYH[HÝ\Ü]H[^\Ý[ÈÝ]][HB\YØ\Ý[Y[
+K\Û\ÙXÛÛÈ\OYØ]Y][MK[X\Ü\ÙKÕTTÔÊB\YØ\Ý[Y[
+K]\]\Y][UTÐTÑK[HTÙ\XÙHY\ÜÈ
+Y][TÐHØZXH\Ú]JHB\ÜÈH\\ÙWØ\ÜÊ\ÝBY\ÜËÝ]^\ÝÊ
+H[Ý\ÜËÜÙN[
+Ø\ÜËÝ]H[XYH^\ÝÎÈ\ÙHKYÜÙHÈÝ\Ü]H[O\Þ\ËÝ\B]\]Y\HHZ[Ü]Y\J\ÜË×Û[Z]Z[[X[X\ÜËZ[[X[
+BÛÙÊQS]Y\N
+È]Y\H
+ÈBÜ\HÈZ[[ÈZ[[K\ÝÜ]Y\HÈ\ÝÜ]Y\HK]]ÈÈZ[[\ÝÜ]Y\H_B\ÜÎ\ÝÜÝHH×B\ÙYHÜY]Ù[Ü\Ø\ÜËY]ÙNNYY]ÙOHZ[[]Ü×ÙÝÛØY
+]Y\K\ÜËÝ]\Ø\ÙOX\ÜË\Ý\ÛÜÙXÛÛÏX\ÜËÛÜÙXÛÛÊB[ÙN\ÝÜ]Y\WÙÝÛØY
+]Y\K\ÜËÝ]
+B\ÙYHY]ÙXZÂ^Ù\
+ÝÛØY\Ü\X\ÜT\ÜÔÑ\ÜH\È^Î\ÜË\[
+ÛY]ÙNÙ^ßHBÛÙÊÛY]ÙHY]ÙZ[YÙ^ßHBYÝ\ÙY[
+
