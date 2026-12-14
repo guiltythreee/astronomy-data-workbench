@@ -89,6 +89,14 @@ def uws_download(
     max_wait_seconds: float = 3600.0,
 ) -> None:
     """Run `query` as an asynchronous TAP job and save the CSV result to `out`."""
+    # A trailing slash in --tap-url is harmless; keep the generated endpoints canonical.
+    tap_base = tap_base.rstrip("/")
+    part = out.with_suffix(out.suffix + ".part")
+    if part.exists():
+        raise DownloadError(
+            f"temporary download file {part} already exists; inspect or remove it before retrying"
+        )
+
     opener = urllib.request.build_opener(_NoRedirect)
     form = urllib.parse.urlencode(
         {"REQUEST": "doQuery", "LANG": "ADQL", "FORMAT": "csv", "PHASE": "RUN", "QUERY": query}
@@ -122,8 +130,15 @@ def uws_download(
             raise DownloadError(f"gave up after {max_wait_seconds:.0f} s; job still {phase or 'unknown'}")
         phase = _read(opener, f"{job_url}/phase").upper()
         if phase == "PENDING":  # created but not started
-            opener.open(urllib.request.Request(
-                f"{job_url}/phase", data=b"PHASE=RUN", method="POST"), timeout=60).close()
+            run_request = urllib.request.Request(
+                f"{job_url}/phase", data=b"PHASE=RUN", method="POST"
+            )
+            try:
+                opener.open(run_request, timeout=60).close()
+            except urllib.error.HTTPError as exc:
+                # With redirects disabled, urllib exposes a normal UWS 303 as HTTPError.
+                if exc.code not in (301, 302, 303, 307, 308):
+                    raise
         if phase not in TERMINAL_PHASES:
             _log(f"  job {phase.lower() or 'waiting'} ({time.monotonic() - started:.0f} s)")
             time.sleep(poll_seconds)
@@ -136,14 +151,17 @@ def uws_download(
         raise DownloadError(f"the archive job ended as {phase}: {detail[:800] or 'no detail given'}")
 
     _log("job finished; downloading the result")
-    part = out.with_suffix(out.suffix + ".part")
-    with opener.open(f"{job_url}/results/result", timeout=300) as response, part.open("wb") as fh:
-        total = 0
-        while chunk := response.read(1 << 20):
-            fh.write(chunk)
-            total += len(chunk)
-            _log(f"  {total / 1e6:.1f} MB")
-    part.replace(out)
+    try:
+        with opener.open(f"{job_url}/results/result", timeout=300) as response, part.open("xb") as fh:
+            total = 0
+            while chunk := response.read(1 << 20):
+                fh.write(chunk)
+                total += len(chunk)
+                _log(f"  {total / 1e6:.1f} MB")
+        part.replace(out)
+    except Exception:
+        part.unlink(missing_ok=True)
+        raise
 
 
 # ---------------------------------------------------------------- optional astroquery path
@@ -212,9 +230,29 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--tap-url", default=TAP_BASE, help="TAP service address (default: ESA Gaia archive)")
     args = ap.parse_args(argv)
 
-    if args.out.exists() and not args.force:
-        print(f"{args.out} already exists; use --force to overwrite", file=sys.stderr)
+    provenance_path = args.out.with_suffix(args.out.suffix + ".provenance.json")
+    rejected_path = args.out.with_suffix(args.out.suffix + ".rejected")
+    part_path = args.out.with_suffix(args.out.suffix + ".part")
+    if part_path.exists():
+        print(
+            f"Temporary download file {part_path} already exists. Inspect or remove it manually; "
+            "--force will not discard an unfinished download.",
+            file=sys.stderr,
+        )
         return 2
+    existing = [path for path in (args.out, provenance_path, rejected_path) if path.exists()]
+    if existing and not args.force:
+        print(
+            "Refusing to overwrite existing output artefact(s): "
+            + ", ".join(str(path) for path in existing)
+            + ". Inspect them or use --force explicitly.",
+            file=sys.stderr,
+        )
+        return 2
+    if args.min_rows < 1:
+        ap.error("--min-rows must be at least 1")
+    if not (args.g_limit > 0 and args.g_limit < float("inf")):
+        ap.error("--g-limit must be a finite positive magnitude")
     query = build_query(args.g_limit, minimal=args.minimal)
     _log("ADQL query:\n" + query + "\n")
 
@@ -241,7 +279,14 @@ def main(argv: list[str] | None = None) -> int:
     try:
         summary = check_csv(args.out, min_rows=args.min_rows)
     except DownloadError as exc:
-        bad = args.out.with_suffix(args.out.suffix + ".rejected")
+        bad = rejected_path
+        if bad.exists() and not args.force:
+            print(
+                f"Rejected result left at {args.out}: {bad} already exists; "
+                "use --force only after preserving the existing rejected file.",
+                file=sys.stderr,
+            )
+            return 1
         args.out.replace(bad)
         print(f"\nRejected: {exc}\n(the file was moved to {bad})", file=sys.stderr)
         return 1
@@ -259,7 +304,7 @@ def main(argv: list[str] | None = None) -> int:
         **summary,
         "licence_status": "unverified: check the Gaia archive terms before redistributing",
     }
-    prov_path = args.out.with_suffix(args.out.suffix + ".provenance.json")
+    prov_path = provenance_path
     prov_path.write_text(json.dumps(provenance, indent=2) + "\n", encoding="utf-8")
     print(f"\nOK: {summary['rows']} rows ({summary['rows_with_hip']} with a Hipparcos id) -> {args.out}")
     print(f"sha256 {provenance['sha256']}\nprovenance written to {prov_path}")
