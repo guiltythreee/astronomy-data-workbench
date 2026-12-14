@@ -146,7 +146,7 @@ def uws_download(
     part.replace(out)
 
 
-# --------------------------------------------------------------- optional astroquery path
+# ---------------------------------------------------------------- optional astroquery path
 
 
 def astroquery_download(query: str, out: Path) -> None:
@@ -160,7 +160,7 @@ def astroquery_download(query: str, out: Path) -> None:
     job.get_results().write(str(out), format="ascii.csv", overwrite=True)
 
 
-# ---------------------------------------------------- checking the result
+# ---------------------------------------------------------------- checking the result
 
 
 def check_csv(path: Path, *, min_rows: int = MIN_ROWS) -> dict[str, object]:
@@ -180,40 +180,91 @@ def check_csv(path: Path, *, min_rows: int = MIN_ROWS) -> dict[str, object]:
                 values = {k.strip().lower(): (v or "").strip() for k, v in row.items() if k}
                 with_hip += bool(values.get("hip"))
                 with_pm += bool(values.get("pmra"))
-    except (OSError, UnicodeDecodeError, csv.Error)  exc:
+    except (OSError, UnicodeDecodeError, csv.Error) as exc:
         raise DownloadError(f"cannot read {path.name} as CSV: {exc}") from exc
     if rows < min_rows:
         raise DownloadError(
-ÛHÜÝÜßHÝÊÊHØ[YHXÚÈ
-^XÝY[ÈÙÝ\Ø[ÈÜÈ
-KH]Y\HØXHYÝÈÚ]]ÚÝ[ÈÝ[ÈØ\ÈÙ\
-BYÚ]Ú\OHZ\ÙHÝÛØY\ÜÈÝÈ\ÈH\\ÛÜÈY[YY\ÈHÜÜÜË[X]ÚÚ[]\YÝ[ÈB]\ÈÝÜÈÝÜËÝÜ×ÝÚ]Ú\Ú]Ú\ÝÜ×ÝÚ]ÜÜ\Û[Ý[ÛÚ]Ü_BYÚLMÛÙ]]
-HOÝYÙ\ÝH\ÚXÚLM
-BÚ]]Ü[H\ÈÚ[HÚ[ÈHXY
-H
-NYÙ\Ý\]JÚ[ÊB]\YÙ\Ý^YÙ\Ý
+            f"only {rows} row(s) came back (expected tens of thousands for G < 8). "
+            "The query probably did not do what it should; nothing was kept."
+        )
+    if with_hip == 0:
+        raise DownloadError("no row has a Hipparcos identifier; the cross-match join returned nothing")
+    return {"rows": rows, "rows_with_hip": with_hip, "rows_with_proper_motion": with_pm}
 
-BYXZ[\Ý\ÝÜÝHÛHHÛJHO[\H\Ü\ÙK\Ý[Y[\Ù\\ØÜ\[ÛW×ÙØ××ËÜX]\ØÛ\ÜÏX\Ü\ÙK]Ñ\ØÜ\[Û[ÜX]\B\YØ\Ý[Y[
-K[Ý]\OT]Y][T]
-ØZXWÙ×ÙÎÜÝJB\YØ\Ý[Y[
-KYË[[Z]\OYØ]Y][QQUSÑ×ÓSRU[HÙY\È[ÝÈ\È
-Y][
-HB\YØ\Ý[Y[
-K[Y]ÙÚÚXÙ\ÏJ]]ÈZ[[\ÝÜ]Y\HKY][H]]ÈB\YØ\Ý[Y[
-K[Z[[X[XÝ[ÛHÝÜWÝYH[HÚÚ\Ü[Û[ÜÜÜË[X]Ú]X[]HÛÛ[[ÈB\YØ\Ý[Y[
-K[Z[\ÝÜÈ\OZ[Y][SRSÔÕÔË[HZ[Y]Ù\ÝÜÈÛÛYHXÚÈB\YØ\Ý[Y[
-KYÜÙHXÝ[ÛHÝÜWÝYH[HÝ\Ü]H[^\Ý[ÈÝ]][HB\YØ\Ý[Y[
-K\Û\ÙXÛÛÈ\OYØ]Y][MK[X\Ü\ÙKÕTTÔÊB\YØ\Ý[Y[
-K]\]\Y][UTÐTÑK[HTÙ\XÙHY\ÜÈ
-Y][TÐHØZXH\Ú]JHB\ÜÈH\\ÙWØ\ÜÊ\ÝBY\ÜËÝ]^\ÝÊ
-H[Ý\ÜËÜÙN[
-Ø\ÜËÝ]H[XYH^\ÝÎÈ\ÙHKYÜÙHÈÝ\Ü]H[O\Þ\ËÝ\B]\]Y\HHZ[Ü]Y\J\ÜË×Û[Z]Z[[X[X\ÜËZ[[X[
-BÛÙÊQS]Y\N
-È]Y\H
-ÈBÜ\HÈZ[[ÈZ[[K\ÝÜ]Y\HÈ\ÝÜ]Y\HK]]ÈÈZ[[\ÝÜ]Y\H_B\ÜÎ\ÝÜÝHH×B\ÙYHÜY]Ù[Ü\Ø\ÜËY]ÙNNYY]ÙOHZ[[]Ü×ÙÝÛØY
-]Y\K\ÜËÝ]\Ø\ÙOX\ÜË\Ý\ÛÜÙXÛÛÏX\ÜËÛÜÙXÛÛÊB[ÙN\ÝÜ]Y\WÙÝÛØY
-]Y\K\ÜËÝ]
-B\ÙYHY]ÙXZÂ^Ù\
-ÝÛØY\Ü\X\ÜT\ÜÔÑ\ÜH\È^Î\ÜË\[
-ÛY]ÙNÙ^ßHBÛÙÊÛY]ÙHY]ÙZ[YÙ^ßHBYÝ\ÙY[
-
+
+def sha256_of(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as fh:
+        while chunk := fh.read(1 << 20):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--out", type=Path, default=Path("gaia_dr3_g8.csv"))
+    ap.add_argument("--g-limit", type=float, default=DEFAULT_G_LIMIT, help="keep G below this (default 8)")
+    ap.add_argument("--method", choices=("auto", "builtin", "astroquery"), default="auto")
+    ap.add_argument("--minimal", action="store_true", help="skip optional cross-match quality columns")
+    ap.add_argument("--min-rows", type=int, default=MIN_ROWS, help="fail if fewer rows come back")
+    ap.add_argument("--force", action="store_true", help="overwrite an existing output file")
+    ap.add_argument("--poll-seconds", type=float, default=5.0, help=argparse.SUPPRESS)
+    ap.add_argument("--tap-url", default=TAP_BASE, help="TAP service address (default: ESA Gaia archive)")
+    args = ap.parse_args(argv)
+
+    if args.out.exists() and not args.force:
+        print(f"{args.out} already exists; use --force to overwrite", file=sys.stderr)
+        return 2
+    query = build_query(args.g_limit, minimal=args.minimal)
+    _log("ADQL query:\n" + query + "\n")
+
+    order = {"builtin": ["builtin"], "astroquery": ["astroquery"], "auto": ["builtin", "astroquery"]}
+    errors: list[str] = []
+    used = ""
+    for method in order[args.method]:
+        try:
+            if method == "builtin":
+                uws_download(query, args.out, tap_base=args.tap_url, poll_seconds=args.poll_seconds)
+            else:
+                astroquery_download(query, args.out)
+            used = method
+            break
+        except (DownloadError, urllib.error.URLError, OSError) as exc:
+            errors.append(f"{method}: {exc}")
+            _log(f"{method} method failed: {exc}")
+    if not used:
+        print("\nDownload failed.\n  " + "\n  ".join(errors), file=sys.stderr)
+        print("If you are behind a proxy or firewall, check the HTTPS_PROXY environment variable. "
+              "If the error names a column or table, retry with --minimal.", file=sys.stderr)
+        return 1
+
+    try:
+        summary = check_csv(args.out, min_rows=args.min_rows)
+    except DownloadError as exc:
+        bad = args.out.with_suffix(args.out.suffix + ".rejected")
+        args.out.replace(bad)
+        print(f"\nRejected: {exc}\n(the file was moved to {bad})", file=sys.stderr)
+        return 1
+
+    provenance = {
+        "service": args.tap_url if used == "builtin" else "astroquery default (ESA Gaia archive)",
+        "table": "gaiadr3.gaia_source LEFT JOIN gaiadr3.hipparcos2_best_neighbour",
+        "query": query,
+        "method": used,
+        "retrieved_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "file": args.out.name,
+        "size_bytes": args.out.stat().st_size,
+        "sha256": sha256_of(args.out),
+        "frame_epoch": "ICRS, epoch J2016.0",
+        **summary,
+        "licence_status": "unverified: check the Gaia archive terms before redistributing",
+    }
+    prov_path = args.out.with_suffix(args.out.suffix + ".provenance.json")
+    prov_path.write_text(json.dumps(provenance, indent=2) + "\n", encoding="utf-8")
+    print(f"\nOK: {summary['rows']} rows ({summary['rows_with_hip']} with a Hipparcos id) -> {args.out}")
+    print(f"sha256 {provenance['sha256']}\nprovenance written to {prov_path}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
