@@ -80,6 +80,7 @@ class CatalogueEntry:
     frame: str = "ICRS"
     identifiers: dict[str, str] = field(default_factory=dict)
     synthetic: bool = False
+    colour_bp_rp: float | None = None
 
     def __post_init__(self) -> None:
         where = f"{self.catalogue}/{self.entry_id}"
@@ -94,7 +95,7 @@ class CatalogueEntry:
         if not (math.isfinite(self.pos_err_mas) and self.pos_err_mas > 0.0):
             raise SchemaError(f"{where}: pos_err_mas must be a positive number")
         for name in ("pm_ra_cosdec_mas_yr", "pm_dec_mas_yr", "parallax_mas",
-                     "radial_velocity_km_s", "mag"):  # fmt: skip
+                     "radial_velocity_km_s", "mag", "colour_bp_rp"):  # fmt: skip
             value = getattr(self, name)
             if value is not None and not math.isfinite(value):
                 raise SchemaError(f"{where}: {name} must be finite or absent")
@@ -125,6 +126,7 @@ class CatalogueEntry:
             "parallax_err_mas": self.parallax_err_mas,
             "radial_velocity_km_s": self.radial_velocity_km_s,
             "mag": self.mag,
+            "colour_bp_rp": self.colour_bp_rp,
             "passband": self.passband,
             "identifiers": dict(self.identifiers),
             "synthetic": self.synthetic,

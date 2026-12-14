@@ -12,6 +12,7 @@ ADW is a pipeline; each stage has one job and passes explicit typed data on.
 | `schemas/` | expected columns, frame/epoch/units conventions |
 | `validation/` | issues, config, row-level classification |
 | `export/` | audit bundle writer and verifier |
+| `matching/` | BSC/Hipparcos loaders, Gaia DR3 TAP CSV loader, epoch-corrected positional matcher, identifier matcher, audit bundle |
 | `cli.py` | `adw inspect / validate / export / audit / modules / coords-lab / explorer / crossmatch` |
 
 Also present, none validated on real catalogues: `matching/` (Phase 2, partial, UNVERIFIED, `adw crossmatch`),

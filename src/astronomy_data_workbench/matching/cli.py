@@ -33,7 +33,25 @@ def _banner() -> None:
 def _load(path: Path, args: argparse.Namespace) -> Catalogue:
     from astronomy_data_workbench.matching.io import load_bsc_accepted_jsonl, load_catalogue_json
 
+    if path.suffix.lower() == ".csv":
+        from astronomy_data_workbench.matching.gaia import load_gaia_dr3_csv
+
+        return load_gaia_dr3_csv(
+            path, position_error_mas=args.gaia_position_error_mas
+        )
     if path.suffix.lower() == ".jsonl":
+        from astronomy_data_workbench.matching.hipparcos import load_hip2_validated_jsonl
+
+        try:
+            first_line = next(line for line in path.read_text("utf-8").splitlines() if line.strip())
+            first_payload = json.loads(first_line)
+            first_record = (
+                first_payload.get("record", {}) if isinstance(first_payload, dict) else {}
+            )
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError, StopIteration):
+            first_record = {}
+        if isinstance(first_record, dict) and "HIP" in first_record:
+            return load_hip2_validated_jsonl(path)
         if args.bsc_position_error_mas is None:
             raise SchemaError(
                 f"{path.name} looks like BSC validator output; BSC publishes no position error, "
@@ -180,8 +198,8 @@ def cmd_verify(args: argparse.Namespace) -> int:
 
 
 def _add_run_options(p: argparse.ArgumentParser) -> None:
-    p.add_argument("primary", type=Path, help="query catalogue: adw-catalogue/1 .json or BSC "
-                   "validator accepted .jsonl")  # fmt: skip
+    p.add_argument("primary", type=Path, help="query catalogue: adw-catalogue/1 .json, BSC "
+                   "validator accepted .jsonl, or Gaia DR3 TAP .csv")  # fmt: skip
     p.add_argument("reference", type=Path, help="reference catalogue (same formats)")
     p.add_argument("--out", type=Path, required=True, help="output directory")
     p.add_argument("--force", action="store_true", help="allow a non-empty output directory")
@@ -193,6 +211,8 @@ def _add_run_options(p: argparse.ArgumentParser) -> None:
     p.add_argument("--bsc-position-error-mas", type=float, default=None,
                    help="assumed BSC 1-sigma position error (required for .jsonl inputs)")  # fmt: skip
     p.add_argument("--bsc-pm-error-mas-yr", type=float, default=None)
+    p.add_argument("--gaia-position-error-mas", type=float, default=None,
+                   help="explicit Gaia position-error fallback when CSV lacks ra_error/dec_error")
     p.set_defaults(func=cmd_run)
 
 
