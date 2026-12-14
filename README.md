@@ -16,7 +16,7 @@ truth-set validation remain open; see `docs/crossmatching.md`.
 
 | # | Module | Status |
 |---|---|---|
-| 01 | Catalogue Acquisition Manager | partial (local-file manifest + SHA-256) |
+| 01 | Catalogue Acquisition Manager | partial (local-file manifest + Gaia DR3 TAP downloader) |
 | 02 | Star Catalogue Validator | available (BSC and Hipparcos-2 TSV) |
 | 03 | Astronomical Cross-Matching Workbench | partial: positional + exact identifier paths, **UNVERIFIED** |
 | 04 | Coordinate Accuracy Laboratory | partial (reference suites + SOFA stage comparison + CLI) |
@@ -34,14 +34,18 @@ pytest
 
 Requires Python 3.12+, NumPy, Astropy and pyerfa for the coordinate laboratory. Install with `pip install -e ".[dev]"`.
 
+The standalone Gaia downloader in `scripts/download_gaia.py` needs Python 3.9+ and uses the standard
+library by default; `astroquery` is an optional alternative client.
+
 ## Use
 
 ```bash
 adw inspect my_bsc_export.tsv                       # what is in this file?
 adw validate bsc-tsv my_bsc_export.tsv              # BSC validation
 adw validate hip2-tsv my_hipparcos2_export.tsv      # Hipparcos-2 validation
-# The TAP SELECT list must include g.ra_error and g.dec_error for measured positional errors.
-adw crossmatch run-ids gaia_dr3_g_lt_8_with_hipparcos2.csv hip2-validated.jsonl --link HIP --out gaia-hip-out
+python scripts/download_gaia.py --out gaia_dr3_g8.csv  # Gaia DR3 bright-star query (G < 8)
+# The downloader includes g.ra_error and g.dec_error for measured positional errors.
+adw crossmatch run-ids gaia_dr3_g8.csv hip2-validated.jsonl --link HIP --out gaia-hip-out
 adw export bsc-tsv my_bsc_export.tsv --out adw-out  # write the audit bundle
 adw audit adw-out --source my_bsc_export.tsv        # re-verify checksums
 adw modules                                         # list the modules and their status
@@ -72,9 +76,11 @@ always give byte-identical outputs and the same `content_checksum`.
 
 ## Data and licensing policy
 
-- Catalogue data is **never** committed or redistributed here until the original CDS licence and
-  redistribution terms are verified. `.gitignore` blocks `*.tsv` except the synthetic fixture.
-- ADW's MIT licence covers the code only.
+- Catalogue data is **never** committed or redistributed here until the original source licence and
+  redistribution terms are verified. `.gitignore` blocks `*.tsv` except the synthetic fixture,
+  and ignores the default Gaia DR3 download and its sidecars.
+- ADW's MIT licence covers the code only. The downloader records the Gaia dataset licence status as
+  `unverified`; check the archive's current terms before redistributing any downloaded data.
 
 ### Hipparcos-2 validation (I/311/hip2)
 
@@ -91,9 +97,36 @@ measurements are informational, not failures. Large proper motions are retained 
 arbitrary upper limit. Real-data validation of the I/311/hip2 export (117,955 rows, all accepted) is recorded in
 `docs/real-data-validation.md`.
 
+### Gaia DR3 acquisition
+
+```bash
+python scripts/download_gaia.py --out gaia_dr3_g8.csv
+python scripts/download_gaia.py --help
+```
+
+The standalone Python 3.9+ downloader submits an asynchronous ADQL query to the ESA Gaia Archive
+TAP/UWS service. By default it selects Gaia DR3 sources with `phot_g_mean_mag < 8` and left-joins
+`gaiadr3.hipparcos2_best_neighbour` to retain the archive's HIP association and match metadata.
+The built-in standard-library UWS client runs first; use `--method astroquery` to select the
+optional `astroquery` client, or `--method auto` (the default) to try it after a built-in-client
+failure. `--minimal` omits optional cross-match quality columns if the archive schema does not
+expose them.
+
+The CSV includes Gaia positional uncertainties (`ra_error`, `dec_error`) and the columns used by
+the ADW Gaia loader. The downloader checks the result schema, row count (10,000 minimum by default)
+and presence of at least one HIP identifier. It refuses to overwrite existing outputs unless
+`--force` is supplied. A sibling `.provenance.json` records the ADQL query, service, retrieval
+time, row count, file size, SHA-256, reference frame/epoch and the explicitly unverified licence
+status. Failed validation moves the result to a `.rejected` sidecar; unfinished `.part` files are
+not silently replaced.
+
+The downloader is covered by local mock-UWS tests. **A live ESA archive download and real-data
+cross-match validation have not yet been performed.** See `docs/data-sources.md` for the source
+tables and query scope.
+
 ### Gaia DR3 TAP CSV loading
 
-`adw crossmatch` accepts the ESA Gaia Archive TAP CSV produced by the bright-star query. The loader
+`adw crossmatch` accepts the ESA Gaia Archive TAP CSV produced by the downloader. The loader
 records Gaia DR3 positions as ICRS at J2016.0, preserves `source_id`, the optional HIP cross-ID,
 Gaia G magnitude, BP-RP colour, parallax, proper motion and radial velocity. Include `g.ra_error`
 and `g.dec_error` in the TAP `SELECT` list to carry the catalogue's per-coordinate uncertainties.
@@ -122,4 +155,4 @@ Five single-file Python archives are generated by `python build_single_file_tool
 
 Run an archive with `python path/to/tool.pyz --help` where supported. The coordinate laboratory requires the declared NumPy, Astropy and pyerfa dependencies in the Python environment. The five archives include the ADW Python package source but do not vendor third-party dependencies.
 
-These are one-file launchable bundles, not a claim that every planned capability is complete. In particular, the acquisition tool does not download catalogues, and cross-matching has not been validated against Gaia or an external truth set.
+These are one-file launchable bundles, not a claim that every planned capability is complete. Gaia DR3 now has a standalone TAP acquisition script; automated acquisition for BSC and Hipparcos-2 remains unimplemented. Cross-matching has not been validated against a real Gaia download or an external truth set.
