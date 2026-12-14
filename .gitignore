@@ -21,4 +21,9 @@ adw-out/
 # Real exports (the synthetic fixture in tests/fixtures is explicitly allowed):
 *.tsv
 !tests/fixtures/*.tsv
+# Default Gaia DR3 downloads and the downloader's sidecars/temporary files stay local.
+gaia_dr3_*.csv
+gaia_dr3_*.csv.provenance.json
+gaia_dr3_*.csv.rejected
+gaia_dr3_*.csv.part
 .env
