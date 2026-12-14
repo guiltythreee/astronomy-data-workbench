@@ -1,0 +1,23 @@
+name: Add issues and pull requests to Engineering Backlog
+
+on:
+  issues:
+    types: [opened, reopened, transferred]
+  pull_request:
+    types: [opened, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  add-to-project:
+    name: Add issue or pull request to Project #1
+    runs-on: ubuntu-latest
+    # Secrets are not available to pull_request workflows from forks.
+    if: github.event_name == 'issues' || github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - name: Add item to Limitless Engineering Backlog
+        uses: actions/add-to-project@5afcf98fcd03f1c2f92c3c83f58ae24323cc57fd # v2.0.0
+        with:
+          project-url: https://github.com/users/guiltythreee/projects/1
+          github-token: ${{ secrets.ADD_TO_PROJECT_PAT }}
