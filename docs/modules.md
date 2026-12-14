@@ -4,7 +4,7 @@ ADW is one workbench made of five named modules (run `adw modules` to list them)
 
 | # | Module | Priority | Status | Package |
 |---|---|---|---|---|
-| 01 | Catalogue Acquisition Manager | 1 | partial | `provenance/` |
+| 01 | Catalogue Acquisition Manager | 1 | partial (local manifests + standalone Gaia DR3 TAP downloader) | `provenance/`, `scripts/download_gaia.py` |
 | 02 | Star Catalogue Validator | 1 | available for BSC and Hipparcos-2 real exports (see `docs/real-data-validation.md`) | `sources/bsc`, `sources/hipparcos`, `schemas`, `inspection`, `validation`, `export` |
 | 03 | Astronomical Cross-Matching Workbench | 2 | partial, **UNVERIFIED** (no external truth-set/Gaia validation) | `matching/` |
 | 04 | Coordinate Accuracy Laboratory | 2 | partial | `coordinates/` |
@@ -19,8 +19,13 @@ output can be traced back to its input.
 - Records licence/redistribution status (default: `unverified`).
 - Computes a SHA-256 checksum of the untouched source file.
 - Supports local-file ingestion when automated retrieval is unavailable.
+- A standalone Gaia DR3 helper submits an asynchronous ESA TAP/UWS query and writes a CSV plus
+  a provenance sidecar; automated retrieval for BSC and Hipparcos-2 is not implemented.
 
-**Status:** local-file manifest and SHA-256 are built; automated download is not.
+**Status:** local-file manifest and SHA-256 are built. Gaia DR3 has a standalone downloader in
+`scripts/download_gaia.py`; it is not yet a general source-acquisition framework or an `adw`
+subcommand. The downloader is covered by mocked UWS tests, but a live archive retrieval has not
+been run. Its licence status remains explicitly unverified.
 
 ## 02 · Star Catalogue Validator
 

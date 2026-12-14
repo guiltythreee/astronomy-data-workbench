@@ -2,7 +2,12 @@
 
 ADW is a pipeline; each stage has one job and passes explicit typed data on.
 
-`source file -> manifest (SHA-256) -> inspection -> raw table -> validation -> export + audit`
+`source discovery / local file -> retrieval or import -> manifest (SHA-256) -> inspection -> raw table -> validation -> export + audit`
+
+The current standalone Gaia DR3 acquisition path is `scripts/download_gaia.py`: it submits an
+asynchronous query to ESA TAP/UWS and writes a local CSV plus a provenance sidecar. It does not
+replace the package's source-specific ingestion or provenance pipeline, and it is not yet exposed
+as an `adw` subcommand. BSC and Hipparcos-2 acquisition still uses user-supplied local exports.
 
 | Package | Responsibility |
 |---|---|
