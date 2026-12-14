@@ -296,7 +296,9 @@ def main(argv: list[str] | None = None) -> int:
         "table": "gaiadr3.gaia_source LEFT JOIN gaiadr3.hipparcos2_best_neighbour",
         "query": query,
         "method": used,
-        "retrieved_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "retrieved_utc": datetime.now(timezone.utc).isoformat(  # noqa: UP017
+            timespec="seconds"
+        ),
         "file": args.out.name,
         "size_bytes": args.out.stat().st_size,
         "sha256": sha256_of(args.out),
