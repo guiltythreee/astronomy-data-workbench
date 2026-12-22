@@ -61,7 +61,7 @@ jobs:
             args+=(--minimal)
           fi
           mkdir -p data-output
-          python scripts/download_gaia.py "${args[@]}"
+          python scripts/download_gaia_complete.py "${args[@]}"
 
       - name: Upload validated catalogue and provenance
         uses: actions/upload-artifact@v4
