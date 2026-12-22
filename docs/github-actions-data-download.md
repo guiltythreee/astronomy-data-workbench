@@ -53,6 +53,6 @@ Archive terms before redistribution or republishing the downloaded catalogue.
 ## Related implementation
 
 - Workflow: `.github/workflows/download-gaia.yml`
-- Downloader: `scripts/download_gaia.py`
+- Paginated downloader: `scripts/download_gaia_complete.py`\n- Low-level TAP/UWS client and CSV checks: `scripts/download_gaia.py`
 - Source and schema notes: `docs/data-sources.md`
 - Cross-match limitations: `docs/crossmatching.md`
