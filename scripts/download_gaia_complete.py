@@ -115,8 +115,8 @@ def download_complete(out: Path, *, g_limit: float = DEFAULT_G_LIMIT,
 
         if total != expected:
             raise DownloadError(f"retrieved {total:,} rows; expected {expected:,}")
+        summary = check_csv(assembled, min_rows=min_rows)
         assembled.replace(out)
-        summary = check_csv(out, min_rows=min_rows)
         return {
             **summary,
             "expected_sources": expected,
