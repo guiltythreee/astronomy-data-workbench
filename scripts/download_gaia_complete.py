@@ -85,7 +85,7 @@ def download_complete(out: Path, *, g_limit: float = DEFAULT_G_LIMIT,
                         missing = [name for name in REQUIRED_COLUMNS if name not in fields]
                         if missing:
                             raise DownloadError(f"missing required columns: {missing}")
-                        writer = csv.DictWriter(target, fieldnames=fields, lineterminator="\\n")
+                        writer = csv.DictWriter(target, fieldnames=fields, lineterminator="\n")
                         writer.writeheader()
                     elif current_fields != fields:
                         raise DownloadError(f"CSV schema changed on page {page_number}")
@@ -177,8 +177,8 @@ def main(argv: list[str] | None = None) -> int:
         **summary,
         "licence_status": "unverified: check the Gaia archive terms before redistributing",
     }
-    provenance_path.write_text(json.dumps(provenance, indent=2) + "\\n", encoding="utf-8")
-    print(f"\\nComplete: {summary['rows']:,} rows in {summary['pages']} pages")
+    provenance_path.write_text(json.dumps(provenance, indent=2) + "\n", encoding="utf-8")
+    print(f"\nComplete: {summary['rows']:,} rows in {summary['pages']} pages")
     print(f"SHA-256: {provenance['sha256']}")
     return 0
 
