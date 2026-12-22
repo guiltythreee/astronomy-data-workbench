@@ -43,8 +43,16 @@ jobs:
           MINIMAL: ${{ inputs.minimal }}
         run: |
           set -euo pipefail
+          if [[ ! "$G_LIMIT" =~ ^[0-9]+([.][0-9]+)?$ ]]; then
+            echo "G magnitude limit must be a positive number." >&2
+            exit 2
+          fi
+          if [[ ! "$MIN_ROWS" =~ ^[0-9]+$ ]] || (( MIN_ROWS < 1 )); then
+            echo "Minimum row count must be a positive integer." >&2
+            exit 2
+          fi
           args=(
-            --out data-output/gaia_dr3_g${G_LIMIT}.csv
+            --out data-output/gaia_dr3.csv
             --g-limit "$G_LIMIT"
             --min-rows "$MIN_ROWS"
             --method builtin
@@ -58,19 +66,23 @@ jobs:
       - name: Upload validated catalogue and provenance
         uses: actions/upload-artifact@v4
         with:
-          name: gaia-dr3-g${{ inputs.g_limit }}-validated
+          name: gaia-dr3-validated
           path: |
-            data-output/gaia_dr3_g${{ inputs.g_limit }}.csv
-            data-output/gaia_dr3_g${{ inputs.g_limit }}.csv.provenance.json
+            data-output/gaia_dr3.csv
+            data-output/gaia_dr3.csv.provenance.json
           if-no-files-found: error
           retention-days: 14
 
       - name: Summarize result
         if: success()
+        env:
+          G_LIMIT: ${{ inputs.g_limit }}
+          MIN_ROWS: ${{ inputs.min_rows }}
+          MINIMAL: ${{ inputs.minimal }}
         run: |
           echo "## Gaia DR3 download completed" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Query: Gaia DR3, G less than ${{ inputs.g_limit }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Minimum rows required: ${{ inputs.min_rows }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Optional quality columns omitted: ${{ inputs.minimal }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Download the gaia-dr3-g${{ inputs.g_limit }}-validated artifact from this run." >> "$GITHUB_STEP_SUMMARY"
+          echo "- Query: Gaia DR3, G less than $G_LIMIT" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Minimum rows required: $MIN_ROWS" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Optional quality columns omitted: $MINIMAL" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Download the gaia-dr3-validated artifact from this run." >> "$GITHUB_STEP_SUMMARY"
           echo "- The ZIP contains the CSV and its provenance JSON. The artifact expires after 14 days." >> "$GITHUB_STEP_SUMMARY"
