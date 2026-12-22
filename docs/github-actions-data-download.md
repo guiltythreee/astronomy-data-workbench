@@ -37,10 +37,7 @@ provenance sidecar together. The workflow does not commit catalogue data to the 
 
 ## Important scope limits
 
-This workflow currently automates **Gaia DR3 only**, using `scripts/download_gaia_complete.py`. It first queries the expected Gaia source count, then
-retrieves deterministic `source_id` pages (5,000 rows by default) and checks that the assembled
-row count exactly matches the independent count before accepting the CSV. It does not yet acquire the Bright Star Catalogue (BSC) or
-Hipparcos-2 exports. Those still need a separate acquisition workflow and their existing ADW
+This workflow currently automates **Gaia DR3 only**, using `scripts/download_gaia_complete.py`. It first queries the expected Gaia source count, then retrieves deterministic `source_id` pages (5,000 rows by default) and checks that the assembled row count exactly matches the independent count before accepting the CSV. It does not yet acquire the Bright Star Catalogue (BSC) or Hipparcos-2 exports. Those still need a separate acquisition workflow and their existing ADW
 validation steps.
 
 Gaia DR3 positions are ICRS at epoch J2016.0. Gaia G magnitude is not Johnson V magnitude.
@@ -54,6 +51,7 @@ Archive terms before redistribution or republishing the downloaded catalogue.
 ## Related implementation
 
 - Workflow: `.github/workflows/download-gaia.yml`
-- Paginated downloader: `scripts/download_gaia_complete.py`\n- Low-level TAP/UWS client and CSV checks: `scripts/download_gaia.py`
+- Paginated downloader: `scripts/download_gaia_complete.py`
+- Low-level TAP/UWS client and CSV checks: `scripts/download_gaia.py`
 - Source and schema notes: `docs/data-sources.md`
 - Cross-match limitations: `docs/crossmatching.md`
