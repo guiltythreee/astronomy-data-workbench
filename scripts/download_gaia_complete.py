@@ -9,12 +9,20 @@ import argparse
 import csv
 import json
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from download_gaia import (
-    DEFAULT_G_LIMIT, MIN_ROWS, REQUIRED_COLUMNS, TAP_BASE, DownloadError,
-    _log, build_query, check_csv, sha256_of, uws_download,
+    DEFAULT_G_LIMIT,
+    MIN_ROWS,
+    REQUIRED_COLUMNS,
+    TAP_BASE,
+    DownloadError,
+    _log,
+    build_query,
+    check_csv,
+    sha256_of,
+    uws_download,
 )
 
 
@@ -169,7 +177,7 @@ def main(argv: list[str] | None = None) -> int:
         "table": "gaiadr3.gaia_source LEFT JOIN gaiadr3.hipparcos2_best_neighbour",
         "count_query": count_query(args.g_limit),
         "page_query_template": query_template,
-        "retrieved_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "retrieved_utc": datetime.now(UTC).isoformat(timespec="seconds"),
         "file": args.out.name,
         "size_bytes": args.out.stat().st_size,
         "sha256": sha256_of(args.out),
