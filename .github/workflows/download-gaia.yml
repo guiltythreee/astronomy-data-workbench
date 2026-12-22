@@ -1,0 +1,76 @@
+name: Download Gaia DR3 catalogue
+
+on:
+  workflow_dispatch:
+    inputs:
+      g_limit:
+        description: "Gaia G-band magnitude limit (smaller means brighter stars; default 8)"
+        required: true
+        default: "8"
+        type: string
+      min_rows:
+        description: "Minimum accepted row count (safety check; default 10000)"
+        required: true
+        default: "10000"
+        type: string
+      minimal:
+        description: "Omit optional Hipparcos cross-match quality columns if the archive rejects them"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  download:
+    name: Query ESA Gaia Archive and package result
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out ADW
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download and validate Gaia DR3
+        env:
+          G_LIMIT: ${{ inputs.g_limit }}
+          MIN_ROWS: ${{ inputs.min_rows }}
+          MINIMAL: ${{ inputs.minimal }}
+        run: |
+          set -euo pipefail
+          args=(
+            --out data-output/gaia_dr3_g${G_LIMIT}.csv
+            --g-limit "$G_LIMIT"
+            --min-rows "$MIN_ROWS"
+            --method builtin
+          )
+          if [[ "$MINIMAL" == "true" ]]; then
+            args+=(--minimal)
+          fi
+          mkdir -p data-output
+          python scripts/download_gaia.py "${args[@]}"
+
+      - name: Upload validated catalogue and provenance
+        uses: actions/upload-artifact@v4
+        with:
+          name: gaia-dr3-g${{ inputs.g_limit }}-validated
+          path: |
+            data-output/gaia_dr3_g${{ inputs.g_limit }}.csv
+            data-output/gaia_dr3_g${{ inputs.g_limit }}.csv.provenance.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Summarize result
+        if: success()
+        run: |
+          echo "## Gaia DR3 download completed" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Query: Gaia DR3, G less than ${{ inputs.g_limit }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Minimum rows required: ${{ inputs.min_rows }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Optional quality columns omitted: ${{ inputs.minimal }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Download the gaia-dr3-g${{ inputs.g_limit }}-validated artifact from this run." >> "$GITHUB_STEP_SUMMARY"
+          echo "- The ZIP contains the CSV and its provenance JSON. The artifact expires after 14 days." >> "$GITHUB_STEP_SUMMARY"
