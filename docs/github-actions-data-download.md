@@ -37,8 +37,9 @@ provenance sidecar together. The workflow does not commit catalogue data to the 
 
 ## Important scope limits
 
-This workflow currently automates **Gaia DR3 only**, using the existing
-`scripts/download_gaia.py` downloader. It does not yet acquire the Bright Star Catalogue (BSC) or
+This workflow currently automates **Gaia DR3 only**, using `scripts/download_gaia_complete.py`. It first queries the expected Gaia source count, then
+retrieves deterministic `source_id` pages (5,000 rows by default) and checks that the assembled
+row count exactly matches the independent count before accepting the CSV. It does not yet acquire the Bright Star Catalogue (BSC) or
 Hipparcos-2 exports. Those still need a separate acquisition workflow and their existing ADW
 validation steps.
 
