@@ -75,7 +75,7 @@ def _random_stars(rng: np.random.Generator, n: int) -> tuple[np.ndarray, np.ndar
 
 
 def _wrap_arcsec(delta_deg: np.ndarray) -> np.ndarray:
-    return np.abs((delta_deg + 180.0) % 360.0 - 180.0) * ASEC
+    return np.asarray(np.abs((delta_deg + 180.0) % 360.0 - 180.0) * ASEC, dtype=np.float64)
 
 
 def run_sofa_suite() -> list[Residual]:
