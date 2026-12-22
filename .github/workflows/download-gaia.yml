@@ -55,7 +55,6 @@ jobs:
             --out data-output/gaia_dr3.csv
             --g-limit "$G_LIMIT"
             --min-rows "$MIN_ROWS"
-            --method builtin
           )
           if [[ "$MINIMAL" == "true" ]]; then
             args+=(--minimal)
