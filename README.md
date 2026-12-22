@@ -37,6 +37,10 @@ Requires Python 3.12+, NumPy, Astropy and pyerfa for the coordinate laboratory. 
 The standalone Gaia downloader in `scripts/download_gaia.py` needs Python 3.9+ and uses the standard
 library by default; `astroquery` is an optional alternative client.
 
+## Download data without a local installation
+
+Run **Actions → Download Gaia DR3 catalogue → Run workflow** in GitHub, then download the `gaia-dr3-validated` artifact from the completed run. The ZIP contains the Gaia CSV and its provenance JSON. See [`docs/github-actions-data-download.md`](docs/github-actions-data-download.md) for instructions and limitations. This workflow currently downloads Gaia DR3 only; BSC and Hipparcos-2 acquisition remain manual.
+
 ## Use
 
 ```bash
