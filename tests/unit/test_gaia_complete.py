@@ -32,7 +32,7 @@ def test_complete_download_continues_until_independent_count_matches(tmp_path, m
         if "COUNT(*)" in query:
             out.write_text("expected_sources\n5\n", encoding="utf-8")
             return
-        match = re.search(r"g\.source_id > (\\d+)", query)
+        match = re.search(r"g\.source_id > (\d+)", query)
         last = int(match.group(1)) if match else 0
         batch = [row for row in rows if int(row["source_id"]) > last][:2]
         with out.open("w", newline="", encoding="utf-8") as handle:
