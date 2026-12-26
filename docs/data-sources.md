@@ -63,3 +63,10 @@ ESA states that Gaia data are distributed under CC BY-NC 3.0 IGO
 (https://www.cosmos.esa.int/web/gaia-users/license): non-commercial sharing with credit. The
 Identity Explorer prints the credit on pages built from Gaia data. Commercial use is governed by
 ESA's archive terms and has not been assessed. Hipparcos-2 redistribution terms are still unverified.
+
+## Published explorer
+
+`.github/workflows/publish-explorer.yml` publishes the explorer with GitHub Pages. The project owner
+confirmed on 2026-12-27 that it is non-commercial and is published with credit to Gaia and
+Hipparcos. The Hipparcos-2 redistribution terms have still not been checked against an official
+statement.
