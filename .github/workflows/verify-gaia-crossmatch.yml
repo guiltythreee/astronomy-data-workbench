@@ -38,6 +38,9 @@ jobs:
           python -c "import os;from pathlib import Path;from astronomy_data_workbench.identity.from_bundle import load_bundle as l;d=l(Path('out'));print(d['note']);print('page bytes',os.path.getsize('explorer.html'))" > page.log
           note explorer page.log
           cp explorer.html out/
+          adw explorer out --batch-size 5000 --out all.html > all.log 2>&1 || { note batches-failed all.log; exit 1; }
+          { echo "batch files $(ls all_batches/batch-*.js | wc -l)"; du -ch all.html all_batches/* | tail -1; ls -S -l all_batches | head -3 | awk '{print $5, $9}'; } > size.log
+          note batches size.log
       - uses: actions/upload-artifact@v4
         with:
           name: gaia-hip2-crossmatch
