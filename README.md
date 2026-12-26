@@ -56,6 +56,7 @@ adw modules                                         # list the modules and their
 adw coords-lab --out coords-report.json             # coordinate reference suites (NumPy/Astropy/SOFA)
 adw explorer --out identity-explorer.html           # local explorer (bundled records are synthetic)
 adw explorer gaia-hip-out --out identity-explorer.html   # explore a real cross-match bundle
+adw explorer gaia-hip-out --batch-size 5000 --out all.html  # every record, in batches (keep all_batches/ beside it)
 adw crossmatch demo --out demo-out                  # UNVERIFIED: synthetic cross-match scenarios
 ```
 
