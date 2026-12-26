@@ -124,9 +124,10 @@ time, row count, file size, SHA-256, reference frame/epoch and the explicitly un
 status. Failed validation moves the result to a `.rejected` sidecar; unfinished `.part` files are
 not silently replaced.
 
-The downloader is covered by local mock-UWS tests. **A live ESA archive download and real-data
-cross-match validation have not yet been performed.** See `docs/data-sources.md` for the source
-tables and query scope.
+The downloader is covered by local mock-UWS tests, and a live ESA archive download has run through
+GitHub Actions. A first identifier cross-match on that real data is recorded in
+`docs/real-data-validation.md`; external truth-set validation is still open. See
+`docs/data-sources.md` for the source tables and query scope.
 
 ### Gaia DR3 TAP CSV loading
 
@@ -135,8 +136,8 @@ records Gaia DR3 positions as ICRS at J2016.0, preserves `source_id`, the option
 Gaia G magnitude, BP-RP colour, parallax, proper motion and radial velocity. Include `g.ra_error`
 and `g.dec_error` in the TAP `SELECT` list to carry the catalogue's per-coordinate uncertainties.
 If those columns are absent, the loader refuses to invent an uncertainty; provide an explicit
-`--gaia-position-error-mas` fallback. The CSV loader has synthetic-row tests only; Gaia real-data
-validation and cross-match calibration remain open.
+`--gaia-position-error-mas` fallback. The CSV loader has synthetic-row tests and one real-data run
+(`docs/real-data-validation.md`); cross-match calibration remains open.
 
 ## Key conventions (BSC)
 
