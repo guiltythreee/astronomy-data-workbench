@@ -24,8 +24,8 @@ output can be traced back to its input.
 
 **Status:** local-file manifest and SHA-256 are built. Gaia DR3 has a standalone downloader in
 `scripts/download_gaia.py`; it is not yet a general source-acquisition framework or an `adw`
-subcommand. The downloader is covered by mocked UWS tests, but a live archive retrieval has not
-been run. Its licence status remains explicitly unverified.
+subcommand. The downloader is covered by mocked UWS tests and has retrieved real data through
+GitHub Actions. Its licence status remains explicitly unverified.
 
 ## 02 · Star Catalogue Validator
 
@@ -55,11 +55,12 @@ nearest angular distance.
 
 **Status:** partial and **UNVERIFIED**. A Gaia DR3 ESA TAP CSV loader now maps J2016.0 ICRS
 positions, proper motion, parallax, Gaia G, BP-RP colour and the HIP cross-identifier; it is tested
-on synthetic rows only. Epoch-corrected positional matching, preserved candidates,
+on synthetic rows, with one real-data identifier run. Epoch-corrected positional matching, preserved candidates,
 manual-review routing and resolution, evidence records and a positionally checked identifier path
 are built. A BSC-to-Hipparcos-2 comparison using an identifier route and a positional route has been
 run on real exports; the methods agree on most accepted pairs, but this is internal consistency,
-not external truth-set validation. Thresholds remain uncalibrated and Gaia validation remains open.
+not external truth-set validation. A Gaia-to-Hipparcos-2 identifier run has also been recorded.
+Thresholds remain uncalibrated and external validation remains open.
 See `docs/crossmatching.md`, `docs/identifier-matching.md` and
 `docs/real-data-validation.md`. Commands: `adw crossmatch run`, `run-ids`, `review-template`,
 `review-apply`.

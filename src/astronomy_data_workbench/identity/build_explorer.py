@@ -1,6 +1,6 @@
 """Build a single-file local explorer page from a records JSON file.
 
-Usage: python -m astronomy_data_workbench.identity.build_explorer [records.json] [out.html]
+Usage: python -m astronomy_data_workbench.identity.build_explorer [records.json | bundle-dir] [out.html]
 Default input is the bundled SYNTHETIC fixture. Opening the output needs no server.
 """
 from __future__ import annotations
@@ -11,9 +11,16 @@ import sys
 from importlib.resources import files
 from pathlib import Path
 
+from astronomy_data_workbench.identity.from_bundle import DEFAULT_LIMIT, load_bundle
 
-def build(records_path: Path | None, out_path: Path) -> None:
-    if records_path is None:
+
+def build(records_path: Path | None, out_path: Path, *, limit: int | None = None) -> None:
+    """Build the page from a records JSON file, a cross-match bundle directory, or the fixture."""
+    if records_path is not None and records_path.is_dir():
+        data = load_bundle(records_path, limit=DEFAULT_LIMIT if limit is None else limit)
+        raw = json.dumps(data, sort_keys=True, ensure_ascii=False).encode("utf-8")
+        source_name = f"cross-match bundle {records_path.name} ({data['content_checksum']})"
+    elif records_path is None:
         resource = files(__package__).joinpath("synthetic_stars.json")
         raw = resource.read_bytes()
         source_name = "bundled synthetic fixture"
@@ -22,7 +29,7 @@ def build(records_path: Path | None, out_path: Path) -> None:
         source_name = records_path.name
     data = json.loads(raw)
     meta = {
-        "source": "synthetic fixture" if data.get("synthetic") else source_name,
+        "source": f"{source_name} (synthetic)" if data.get("synthetic") else source_name,
         "input_sha256": hashlib.sha256(raw).hexdigest(),
         "schema": "adw-identity-records/0 (draft)",
     }

@@ -24,7 +24,7 @@ separate open question.
 
 - Hipparcos-2 has no `adw export` audit bundle; only the `--jsonl` row results exist.
 - `adw inspect` reports `probable_schema: unknown` for a Hipparcos-2 file because it only knows BSC.
-- No Gaia data has been validated. Cross-matching on real data has not been run.
+- Gaia has no `adw validate` profile; see the 2026-12-27 cross-match below for the first real-data use.
 
 ## BSC -> Hipparcos-2 cross-match on real data (2026-12-03)
 
@@ -68,3 +68,21 @@ Findings about the assumptions:
 
 Calibration thresholds, colour comparison, Gaia validation and a manual-review workflow are still
 open (see `docs/roadmap.md`).
+
+## Gaia DR3 -> Hipparcos-2 identifier cross-match on real data (2026-12-27)
+
+Run on GitHub Actions: https://github.com/guiltythreee/astronomy-data-workbench/actions/runs/51996384926 (workflow on branch `verify/gaia-hip2-crossmatch`).
+Inputs: the `gaia-dr3-validated` artifact of run 51015859267 (G < 8, 62,723 rows) and I/311/hip2
+fetched from the CfA VizieR mirror (CDS VizieR was unavailable). Command:
+`adw crossmatch run-ids gaia_dr3.csv hip2.jsonl --link HIP`, common epoch J1991.25, default config.
+
+- Hipparcos-2 validation: 117,955 rows, all accepted (same counts as 2026-12-03).
+- 41,318 Gaia rows carry a HIP number: **40,422 accepted, 896 review, 0 rejected**.
+- 21,405 Gaia rows have no HIP number (`ID_MISSING`), so this method leaves them unmatched.
+- Review flags: `EPOCH_UNCORRECTED`=476, `MAG_INCONSISTENT`=417, `PM_INCONSISTENT`=9,
+  `PARALLAX_INCONSISTENT`=4 (a row can carry more than one).
+
+Limits: the HIP link comes from the archive's own `hipparcos2_best_neighbour` table, so this is a
+consistency check of that table against measurements, not an external truth set. Thresholds are
+still uncalibrated and the status stays **UNVERIFIED**. The positional method has not been run on
+Gaia data.
