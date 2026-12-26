@@ -16,6 +16,20 @@ from astronomy_data_workbench.errors import SourceError
 from astronomy_data_workbench.matching.io import verify_bundle
 
 DEFAULT_LIMIT = 2000
+# Shown on the page whenever the matching catalogue is used.
+_CREDITS = {
+    "GAIA_DR3": (
+        "This work has made use of data from the European Space Agency (ESA) mission Gaia "
+        "(https://www.cosmos.esa.int/gaia), processed by the Gaia Data Processing and Analysis "
+        "Consortium (DPAC, https://www.cosmos.esa.int/web/gaia/dpac/consortium). Funding for the "
+        "DPAC has been provided by national institutions, in particular the institutions "
+        "participating in the Gaia Multilateral Agreement. Gaia data: CC BY-NC 3.0 IGO."
+    ),
+    "HIP2": (
+        "Hipparcos, the New Reduction: van Leeuwen (2007), A&A 474, 653; "
+        "obtained through VizieR (CDS), catalogue I/311."
+    ),
+}
 _ID_LABELS = {"GAIA_DR3": "Gaia DR3", "HIP": "HIP", "HD": "HD", "HR": "HR", "Name": "Name"}
 
 
@@ -75,9 +89,9 @@ def _brightness(row: dict[str, Any]) -> tuple[bool, float, str]:
     return (mag is None, mag if mag is not None else 0.0, str(row["query"]["id"]))
 
 
-def load_bundle(bundle_dir: Path, *, limit: int = DEFAULT_LIMIT) -> dict[str, Any]:
+def load_bundle(bundle_dir: Path, *, limit: int | None = DEFAULT_LIMIT) -> dict[str, Any]:
     """Read a verified bundle. Refuses one whose files no longer match their checksums."""
-    if limit < 0:
+    if limit is not None and limit < 0:
         raise SourceError("limit must be 0 or more")
     audit, problems = verify_bundle(bundle_dir)
     if problems:
@@ -85,17 +99,29 @@ def load_bundle(bundle_dir: Path, *, limit: int = DEFAULT_LIMIT) -> dict[str, An
     must_see = [r for name in ("review", "rejected") for r in _rows(bundle_dir / f"{name}.jsonl")]
     others = [r for name in ("accepted", "unmatched") for r in _rows(bundle_dir / f"{name}.jsonl")]
     others.sort(key=_brightness)
-    shown = sorted(must_see, key=_brightness) + others[:limit]
+    if limit is None:  # everything, brightest first, for batched pages
+        shown = sorted(must_see + others, key=_brightness)
+    else:
+        shown = sorted(must_see, key=_brightness) + others[:limit]
     total = audit["totals"]["total"]
     inputs = audit["inputs"]
     synthetic = bool(inputs["primary"]["synthetic"] or inputs["reference"]["synthetic"])
+    if limit is None:
+        coverage = f"All {total} records, brightest first."
+    else:
+        coverage = (
+            f"Showing {len(shown)} of {total} records: all {len(must_see)} needing review and the "
+            f"brightest {len(shown) - len(must_see)} of the rest."
+        )
     return {
         "synthetic": synthetic,
         "note": (
             f"{inputs['primary']['name']} matched against {inputs['reference']['name']}. "
-            f"Showing {len(shown)} of {total} records: all {len(must_see)} needing review and the "
-            f"brightest {len(shown) - len(must_see)} of the rest."
+            f"{coverage}"
         ),
         "content_checksum": audit["content_checksum"],
+        "credits": [
+            _CREDITS[side["name"]] for side in inputs.values() if side["name"] in _CREDITS
+        ],
         "records": [_record(r) for r in shown],
     }

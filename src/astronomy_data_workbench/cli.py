@@ -169,7 +169,7 @@ def cmd_coords_lab(args: argparse.Namespace) -> int:
 def cmd_explorer(args: argparse.Namespace) -> int:
     from astronomy_data_workbench.identity.build_explorer import build
 
-    build(args.records, args.out, limit=args.limit)
+    build(args.records, args.out, limit=args.limit, batch_size=args.batch_size)
     label = "bundled SYNTHETIC data" if args.records is None else str(args.records)
     print(f"wrote {args.out} from {label}")
     return 0
@@ -231,6 +231,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="records JSON or cross-match bundle directory (default: synthetic data)")
     p.add_argument("--limit", type=int, default=None,
                    help="bundle only: accepted/unmatched records to include (default 2000)")
+    p.add_argument("--batch-size", type=int, default=None,
+                   help="bundle only: include EVERY record, split into batch files of this size")
     p.add_argument("--out", type=Path, default=Path("identity-explorer.html"))
     p.set_defaults(func=cmd_explorer)
 
