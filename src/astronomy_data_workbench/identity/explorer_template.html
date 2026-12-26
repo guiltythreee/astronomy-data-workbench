@@ -16,12 +16,12 @@ section{background:var(--card);border:1px solid var(--line);border-radius:8px;pa
 h1{font-size:1.1rem;margin:0}h2{font-size:.85rem;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin:0 0 .4rem}
 dl{display:grid;grid-template-columns:max-content 1fr;gap:.2rem 1rem;margin:0}dt{color:var(--mut)}dd{margin:0;overflow-wrap:anywhere}
 .unk{color:var(--mut);font-style:italic}.badge{display:inline-block;padding:.05rem .5rem;border-radius:99px;border:1px solid currentColor;font-size:.8rem}
-.accepted{color:var(--ok)}.review{color:var(--rev)}.rejected{color:var(--bad)}
+.accepted{color:var(--ok)}.review{color:var(--rev)}.rejected{color:var(--bad)}.unmatched{color:var(--mut)}
 .match{border-top:1px solid var(--line);padding:.4rem 0}.match:first-of-type{border-top:0}
 .foot{color:var(--mut);font-size:.8rem;padding:0 1rem 1rem;max-width:1100px;margin:auto}
 </style></head><body>
-<div class="banner" role="note">SYNTHETIC DATA: invented values for testing this explorer. Nothing here is a real catalogue measurement.</div>
-<div class="banner" role="note">CROSS-MATCH STATUS: UNVERIFIED. Matching has only been tested on synthetic data, not against real BSC, Hipparcos or Gaia records. Treat every candidate and confidence below as unvalidated.</div>
+<div class="banner" id="synthetic" role="note" hidden>SYNTHETIC DATA: invented values for testing this explorer. Nothing here is a real catalogue measurement.</div>
+<div class="banner" role="note">CROSS-MATCH STATUS: UNVERIFIED. Matching has not been checked against an independent truth set and its thresholds are uncalibrated. Treat every candidate and confidence below as unvalidated.</div>
 <main><div><input id="q" type="search" placeholder="Search ID or name" aria-label="Search by identifier or name"><ul id="list"></ul></div><div id="detail"></div></main>
 <div class="foot" id="foot"></div>
 <script>
@@ -46,10 +46,12 @@ function render(r){
   d.append(sec("Provenance", dl([["Source",META.source],["Input SHA-256",META.input_sha256],["Parser version",val(null)],["Schema",META.schema]])));
 }
 function list(){const t=$("q").value.trim().toLowerCase(); const ul=$("list"); ul.replaceChildren();
-  for(const r of DATA.records){const hay=(r.name+" "+r.key+" "+Object.values(r.identifiers).filter(Boolean).join(" ")).toLowerCase(); if(t&&!hay.includes(t)) continue;
+  for(const r of DATA.records){if(ul.children.length>=200){ul.append(el("li","More matches: type a longer ID to narrow the list","unk")); break;}
+    const hay=(r.name+" "+r.key+" "+Object.values(r.identifiers).filter(Boolean).join(" ")).toLowerCase(); if(t&&!hay.includes(t)) continue;
     const li=el("li"), b=el("button",r.name+" · "+r.validation.state); b.type="button"; b.onclick=()=>{render(r); for(const x of ul.querySelectorAll("button")) x.removeAttribute("aria-current"); b.setAttribute("aria-current","true")}; li.append(b); ul.append(li);}
   if(!ul.children.length) ul.append(el("li","No matching records","unk"));
 }
+$("synthetic").hidden=!DATA.synthetic;
 $("q").addEventListener("input",list); list(); $("foot").textContent=DATA.note+" Missing values are shown as \u201cnot provided\u201d and are never filled in.";
 if(DATA.records.length) render(DATA.records[0]);
 </script></body></html>

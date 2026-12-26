@@ -55,6 +55,7 @@ adw audit adw-out --source my_bsc_export.tsv        # re-verify checksums
 adw modules                                         # list the modules and their status
 adw coords-lab --out coords-report.json             # coordinate reference suites (NumPy/Astropy/SOFA)
 adw explorer --out identity-explorer.html           # local explorer (bundled records are synthetic)
+adw explorer gaia-hip-out --out identity-explorer.html   # explore a real cross-match bundle
 adw crossmatch demo --out demo-out                  # UNVERIFIED: synthetic cross-match scenarios
 ```
 
