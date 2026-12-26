@@ -34,6 +34,10 @@ jobs:
           note validate validate.log
           adw crossmatch run-ids gaia/gaia_dr3.csv hip2.jsonl --link HIP --out out > match.log 2>&1 || { note match-failed match.log; exit 1; }
           note match match.log
+          adw explorer out --out explorer.html > explorer.log 2>&1 || { note explorer-failed explorer.log; exit 1; }
+          python -c "import os;from pathlib import Path;from astronomy_data_workbench.identity.from_bundle import load_bundle as l;d=l(Path('out'));print(d['note']);print('page bytes',os.path.getsize('explorer.html'))" > page.log
+          note explorer page.log
+          cp explorer.html out/
       - uses: actions/upload-artifact@v4
         with:
           name: gaia-hip2-crossmatch
