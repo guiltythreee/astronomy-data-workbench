@@ -53,5 +53,6 @@ function list(){const t=$("q").value.trim().toLowerCase(); const ul=$("list"); u
 }
 $("synthetic").hidden=!DATA.synthetic;
 $("q").addEventListener("input",list); list(); $("foot").textContent=DATA.note+" Missing values are shown as \u201cnot provided\u201d and are never filled in.";
+for(const c of DATA.credits||[]) $("foot").append(el("div",c));
 if(DATA.records.length) render(DATA.records[0]);
 </script></body></html>
