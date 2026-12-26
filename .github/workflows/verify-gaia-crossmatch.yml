@@ -27,7 +27,8 @@ jobs:
         run: |
           set -euo pipefail
           pip install -q .
-          curl -sSfg -o hip2.tsv 'https://vizier.cds.unistra.fr/viz-bin/asu-tsv?-source=I/311/hip2&-out.max=unlimited&-out=HIP,RArad,e_RArad,DErad,e_DErad,Plx,e_Plx,pmRA,e_pmRA,pmDE,e_pmDE,Hpmag,e_Hpmag,B-V,e_B-V'
+          code=$(curl -sSg --retry 3 -o hip2.tsv -w '%{http_code}' 'https://vizier.cds.unistra.fr/viz-bin/asu-tsv?-source=I/311/hip2&-out.max=unlimited&-out=HIP,RArad,e_RArad,DErad,e_DErad,Plx,e_Plx,pmRA,e_pmRA,pmDE,e_pmDE,Hpmag,e_Hpmag,B-V,e_B-V' || true)
+          if [[ "$code" != 200 ]]; then echo "::error title=vizier-http-$code::$(head -c 600 hip2.tsv | tr '\n' ' ')"; exit 1; fi
           note() { echo "::notice title=$1::$(tail -c 3500 "$2" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; }
           adw validate hip2-tsv hip2.tsv --jsonl hip2.jsonl > validate.log 2>&1 || { note validate-failed validate.log; exit 1; }
           note validate validate.log
