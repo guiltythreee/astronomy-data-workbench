@@ -1,0 +1,40 @@
+name: Cross-match real Gaia DR3 against Hipparcos-2
+
+on:
+  push:
+    branches: [verify/gaia-hip2-crossmatch]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  match:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: gaia-dr3-validated
+          run-id: 51015859267
+          github-token: ${{ github.token }}
+          path: gaia
+      - name: Fetch Hipparcos-2, validate, cross-match
+        run: |
+          set -euo pipefail
+          pip install -q .
+          curl -sSfg -o hip2.tsv 'https://vizier.cds.unistra.fr/viz-bin/asu-tsv?-source=I/311/hip2&-out.max=unlimited&-out=HIP,RArad,e_RArad,DErad,e_DErad,Plx,e_Plx,pmRA,e_pmRA,pmDE,e_pmDE,Hpmag,e_Hpmag,B-V,e_B-V'
+          note() { echo "::notice title=$1::$(tail -c 3500 "$2" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; }
+          adw validate hip2-tsv hip2.tsv --jsonl hip2.jsonl > validate.log 2>&1 || { note validate-failed validate.log; exit 1; }
+          note validate validate.log
+          adw crossmatch run-ids gaia/gaia_dr3.csv hip2.jsonl --link HIP --out out > match.log 2>&1 || { note match-failed match.log; exit 1; }
+          note match match.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gaia-hip2-crossmatch
+          path: out/
+          retention-days: 14
