@@ -42,3 +42,10 @@ def test_cli_builds_a_page_from_a_bundle(bundle, tmp_path):
     assert main(["explorer", str(bundle), "--out", str(page)]) == 0
     html = page.read_text(encoding="utf-8")
     assert "NOPM-P" in html and "cross-match bundle" in html
+
+
+def test_real_catalogue_names_are_credited(bundle, monkeypatch):
+    import astronomy_data_workbench.identity.from_bundle as module
+
+    monkeypatch.setitem(module._CREDITS, "SYN-PRIMARY", "credit for the primary")
+    assert load_bundle(bundle)["credits"] == ["credit for the primary"]

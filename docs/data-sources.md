@@ -56,3 +56,10 @@ Positions are ICRS at J2016.0; `pmra` is interpreted as mu_alpha* (includes cos(
 `ra_error` and `dec_error` to the query to preserve the Gaia positional uncertainties in mas.
 If omitted, an explicit fallback must be supplied to the loader and is recorded as an assumption.
 A synthetic fixture test does not count as real-catalogue validation.
+
+## Gaia DR3 redistribution terms (checked 2026-12-27)
+
+ESA states that Gaia data are distributed under CC BY-NC 3.0 IGO
+(https://www.cosmos.esa.int/web/gaia-users/license): non-commercial sharing with credit. The
+Identity Explorer prints the credit on pages built from Gaia data. Commercial use is governed by
+ESA's archive terms and has not been assessed. Hipparcos-2 redistribution terms are still unverified.
