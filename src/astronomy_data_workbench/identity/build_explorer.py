@@ -5,6 +5,7 @@ Default input is the bundled SYNTHETIC fixture. Opening the output needs no serv
 """
 from __future__ import annotations
 
+import csv
 import hashlib
 import json
 import sys
@@ -15,10 +16,30 @@ from typing import Any
 from astronomy_data_workbench.errors import SourceError
 from astronomy_data_workbench.identity.from_bundle import DEFAULT_LIMIT, load_bundle
 
+CSV_COLUMNS = (
+    "key", "name", "hip", "gaia_dr3", "ra_deg", "dec_deg", "epoch", "pm_ra_cosdec_mas_yr",
+    "pm_dec_mas_yr", "parallax_mas", "magnitude", "decision", "flags",
+)
+
 
 def _js(o: object) -> str:
     # "</" is escaped so embedded data can never close the script element.
     return json.dumps(o, ensure_ascii=False).replace("</", "<\\/")
+
+
+def _write_csv(records: list[dict[str, Any]], path: Path) -> None:
+    """Every record as one spreadsheet file, same columns as the page's batch download."""
+    with path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.writer(handle, lineterminator="\n")
+        writer.writerow(CSV_COLUMNS)
+        for r in records:
+            ids, pos, astro = r["identifiers"], r["position"], r["astrometry"]
+            writer.writerow([
+                r["key"], r["name"], ids.get("HIP"), ids.get("Gaia DR3"),
+                pos["ra_deg"], pos["dec_deg"], pos["epoch"],
+                astro["pm_ra_cosdec_mas_yr"], astro["pm_dec_mas_yr"], astro["parallax_mas"],
+                r["photometry"]["magnitude"], r["validation"]["state"], " ".join(r["quality_flags"]),
+            ])
 
 
 def _write_batches(data: dict[str, Any], out_path: Path, size: int) -> dict[str, Any]:
@@ -28,6 +49,7 @@ def _write_batches(data: dict[str, Any], out_path: Path, size: int) -> dict[str,
     folder.mkdir(parents=True, exist_ok=True)
     for old in folder.glob("batch-*.js"):
         old.unlink()
+    _write_csv(records, folder / "stars-all.csv")
     index: list[list[object]] = []
     count = 0
     for start in range(0, len(records), size):

@@ -18,12 +18,12 @@ dl{display:grid;grid-template-columns:max-content 1fr;gap:.2rem 1rem;margin:0}dt
 .unk{color:var(--mut);font-style:italic}.badge{display:inline-block;padding:.05rem .5rem;border-radius:99px;border:1px solid currentColor;font-size:.8rem}
 .accepted{color:var(--ok)}.review{color:var(--rev)}.rejected{color:var(--bad)}.unmatched{color:var(--mut)}
 .match{border-top:1px solid var(--line);padding:.4rem 0}.match:first-of-type{border-top:0}
-#batchbar{display:flex;gap:.3rem;margin-bottom:.5rem}#batch{flex:1;min-width:0}#batchbar button,#batch,#download{padding:.45rem .6rem;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg);font:inherit}#download{width:100%;margin-bottom:.5rem;cursor:pointer}
+#batchbar{display:flex;gap:.3rem;margin-bottom:.5rem}#batch{flex:1;min-width:0}#batchbar button,#batch,#download{padding:.45rem .6rem;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg);font:inherit}#downloadall{display:block;text-align:center;margin-bottom:.5rem;color:inherit}#downloadall[hidden]{display:none}#download{width:100%;margin-bottom:.5rem;cursor:pointer}
 .foot{color:var(--mut);font-size:.8rem;padding:0 1rem 1rem;max-width:1100px;margin:auto}
 </style></head><body>
 <div class="banner" id="synthetic" role="note" hidden>SYNTHETIC DATA: invented values for testing this explorer. Nothing here is a real catalogue measurement.</div>
 <div class="banner" role="note">CROSS-MATCH STATUS: UNVERIFIED. Matching has not been checked against an independent truth set and its thresholds are uncalibrated. Treat every candidate and confidence below as unvalidated.</div>
-<main><div><div id="batchbar" hidden><button type="button" id="prev">‹ Previous</button> <select id="batch" aria-label="Choose a batch"></select> <button type="button" id="next">Next ›</button></div><button type="button" id="download">Download these stars (CSV)</button><input id="q" type="search" placeholder="Search ID or name" aria-label="Search by identifier or name"><ul id="list"></ul></div><div id="detail"></div></main>
+<main><div><div id="batchbar" hidden><button type="button" id="prev">‹ Previous</button> <select id="batch" aria-label="Choose a batch"></select> <button type="button" id="next">Next ›</button></div><button type="button" id="download">Download these stars (CSV)</button><a id="downloadall" download hidden></a><input id="q" type="search" placeholder="Search ID or name" aria-label="Search by identifier or name"><ul id="list"></ul></div><div id="detail"></div></main>
 <div class="foot" id="foot"></div>
 <script>
 const DATA = /*DATA*/null;
@@ -75,6 +75,7 @@ $("q").addEventListener("input",list); list(); $("foot").textContent=DATA.note+"
 for(const c of DATA.credits||[]) $("foot").append(el("div",c));
 $("download").addEventListener("click",downloadCsv);
 if(B){$("batchbar").hidden=false;
+  const all=$("downloadall"); all.href=B.dir+"/stars-all.csv"; all.textContent="Download all "+B.total.toLocaleString("en")+" stars (CSV)"; all.hidden=false;
   for(let n=1;n<=B.count;n++){const o=el("option","Batch "+n+" of "+B.count+" · stars "+((n-1)*B.size+1)+"–"+Math.min(n*B.size,B.total)); o.value=n; $("batch").append(o)}
   $("batch").addEventListener("change",()=>showBatch(Number($("batch").value)));
   $("prev").onclick=()=>showBatch(current-1); $("next").onclick=()=>showBatch(current+1);
