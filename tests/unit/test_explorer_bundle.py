@@ -62,6 +62,8 @@ def test_batches_cover_every_record_exactly_once(bundle, tmp_path):
         keys += [row["key"] for row in rows]
     assert len(list(folder.glob("batch-*.js"))) == 4
     assert len(keys) == len(set(keys)) == 16
+    rows = (folder / "stars-all.csv").read_text(encoding="utf-8").splitlines()
+    assert rows[0].startswith("key,name,hip") and len(rows) == 17
     assert (folder / "index.js").read_text(encoding="utf-8").startswith("ADW_INDEX(")
 
 

@@ -1,0 +1,52 @@
+name: Publish Star Identity Explorer
+
+# Rebuilds the explorer from fresh catalogue downloads and publishes it with GitHub Pages.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/publish-explorer.yml
+      - src/astronomy_data_workbench/identity/**
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download, match and build
+        run: |
+          set -euo pipefail
+          pip install -q .
+          python scripts/download_gaia_complete.py --out data/gaia_dr3.csv --g-limit 8 --min-rows 10000
+          # CfA mirror: an official VizieR mirror, used while CDS is unavailable.
+          curl -sSfg --retry 3 -o data/hip2.tsv 'https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=I/311/hip2&-out.max=unlimited&-out=HIP,RArad,e_RArad,DErad,e_DErad,Plx,e_Plx,pmRA,e_pmRA,pmDE,e_pmDE,Hpmag,e_Hpmag,B-V,e_B-V'
+          adw validate hip2-tsv data/hip2.tsv --jsonl data/hip2.jsonl
+          adw crossmatch run-ids data/gaia_dr3.csv data/hip2.jsonl --link HIP --out data/bundle
+          adw explorer data/bundle --batch-size 5000 --out site/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
